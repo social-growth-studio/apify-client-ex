@@ -6,7 +6,7 @@ defmodule ApifyClient.HTTPClient do
 
   require Logger
 
-  alias ApifyClient.{Config, Error}
+  alias ApifyClient.{Config, Error, Telemetry}
 
   @type t :: %__MODULE__{
           config: Config.t(),
@@ -54,12 +54,10 @@ defmodule ApifyClient.HTTPClient do
   """
   @spec get(t(), String.t(), keyword()) :: {:ok, term()} | {:error, Error.t()}
   def get(%__MODULE__{req: req}, path, opts \\ []) do
-    params = Keyword.get(opts, :params, %{})
-    headers = Keyword.get(opts, :headers, [])
-
-    req
-    |> Req.get(url: path, params: params, headers: headers)
-    |> handle_response()
+    request(req, :get, path,
+      params: Keyword.get(opts, :params, %{}),
+      headers: Keyword.get(opts, :headers, [])
+    )
   end
 
   @doc """
@@ -67,17 +65,15 @@ defmodule ApifyClient.HTTPClient do
   """
   @spec post(t(), String.t(), term(), keyword()) :: {:ok, term()} | {:error, Error.t()}
   def post(%__MODULE__{req: req}, path, body, opts \\ []) do
-    params = Keyword.get(opts, :params, %{})
-    headers = Keyword.get(opts, :headers, [])
-    content_type = Keyword.get(opts, :content_type, "application/json")
-
     req_opts =
-      [url: path, params: params, headers: headers]
-      |> add_body(body, content_type)
+      [
+        url: path,
+        params: Keyword.get(opts, :params, %{}),
+        headers: Keyword.get(opts, :headers, [])
+      ]
+      |> add_body(body, Keyword.get(opts, :content_type, "application/json"))
 
-    req
-    |> Req.post(req_opts)
-    |> handle_response()
+    request(req, :post, path, req_opts)
   end
 
   @doc """
@@ -85,17 +81,15 @@ defmodule ApifyClient.HTTPClient do
   """
   @spec put(t(), String.t(), term(), keyword()) :: {:ok, term()} | {:error, Error.t()}
   def put(%__MODULE__{req: req}, path, body, opts \\ []) do
-    params = Keyword.get(opts, :params, %{})
-    headers = Keyword.get(opts, :headers, [])
-    content_type = Keyword.get(opts, :content_type, "application/json")
-
     req_opts =
-      [url: path, params: params, headers: headers]
-      |> add_body(body, content_type)
+      [
+        url: path,
+        params: Keyword.get(opts, :params, %{}),
+        headers: Keyword.get(opts, :headers, [])
+      ]
+      |> add_body(body, Keyword.get(opts, :content_type, "application/json"))
 
-    req
-    |> Req.put(req_opts)
-    |> handle_response()
+    request(req, :put, path, req_opts)
   end
 
   @doc """
@@ -103,17 +97,15 @@ defmodule ApifyClient.HTTPClient do
   """
   @spec patch(t(), String.t(), term(), keyword()) :: {:ok, term()} | {:error, Error.t()}
   def patch(%__MODULE__{req: req}, path, body, opts \\ []) do
-    params = Keyword.get(opts, :params, %{})
-    headers = Keyword.get(opts, :headers, [])
-    content_type = Keyword.get(opts, :content_type, "application/json")
-
     req_opts =
-      [url: path, params: params, headers: headers]
-      |> add_body(body, content_type)
+      [
+        url: path,
+        params: Keyword.get(opts, :params, %{}),
+        headers: Keyword.get(opts, :headers, [])
+      ]
+      |> add_body(body, Keyword.get(opts, :content_type, "application/json"))
 
-    req
-    |> Req.patch(req_opts)
-    |> handle_response()
+    request(req, :patch, path, req_opts)
   end
 
   @doc """
@@ -121,12 +113,10 @@ defmodule ApifyClient.HTTPClient do
   """
   @spec delete(t(), String.t(), keyword()) :: {:ok, term()} | {:error, Error.t()}
   def delete(%__MODULE__{req: req}, path, opts \\ []) do
-    params = Keyword.get(opts, :params, %{})
-    headers = Keyword.get(opts, :headers, [])
-
-    req
-    |> Req.delete(url: path, params: params, headers: headers)
-    |> handle_response()
+    request(req, :delete, path,
+      params: Keyword.get(opts, :params, %{}),
+      headers: Keyword.get(opts, :headers, [])
+    )
   end
 
   @doc """
@@ -138,16 +128,64 @@ defmodule ApifyClient.HTTPClient do
     params = Keyword.get(opts, :params, %{})
     headers = Keyword.get(opts, :headers, [])
 
-    stream = fn ->
-      req
-      |> Req.get(url: path, params: params, headers: headers, into: :self)
-      |> handle_stream_response()
-    end
+    stream =
+      Stream.resource(
+        fn ->
+          {:request, Telemetry.start(:get, path), req, path, params, headers}
+        end,
+        &stream_next/1,
+        &stream_after/1
+      )
 
-    {:ok, Stream.resource(stream, &stream_next/1, &stream_after/1)}
+    {:ok, stream}
   end
 
   # Private functions
+
+  defp request(req, method, path, opts) do
+    lifecycle = Telemetry.start(method, path)
+
+    with_lifecycle(lifecycle, fn ->
+      response = Req.request(req, opts |> Keyword.put(:url, path) |> Keyword.put(:method, method))
+      classify_response_error(lifecycle, response)
+      result = handle_response(response)
+
+      emit_request_result(lifecycle, result, response)
+      result
+    end)
+  end
+
+  defp emit_request_result(lifecycle, {:ok, _result}, response) do
+    Telemetry.stop(lifecycle, response_status_code(response))
+  end
+
+  defp emit_request_result(lifecycle, {:error, error}, _response) do
+    Telemetry.exception(lifecycle, error)
+  end
+
+  defp response_status_code({:ok, %{status: status}}), do: status
+  defp response_status_code(_response), do: nil
+
+  # Req error steps can return an ApifyClient.Error before the legacy response
+  # handler raises while formatting it. Classify it without changing that public
+  # error behavior; lifecycle completion is idempotent.
+  defp classify_response_error(lifecycle, {:error, %Error{} = error}) do
+    Telemetry.exception(lifecycle, error)
+  end
+
+  defp classify_response_error(_lifecycle, _response), do: :ok
+
+  defp with_lifecycle(lifecycle, fun) do
+    fun.()
+  rescue
+    exception ->
+      Telemetry.exception(lifecycle, exception)
+      reraise exception, __STACKTRACE__
+  catch
+    kind, reason ->
+      Telemetry.exception(lifecycle, {kind, reason})
+      :erlang.raise(kind, reason, __STACKTRACE__)
+  end
 
   defp build_headers(config) do
     base_headers = [
@@ -341,11 +379,38 @@ defmodule ApifyClient.HTTPClient do
     end
   end
 
-  defp stream_next(:continue), do: receive_stream_chunks()
-  defp stream_next({chunks, :continue}) when is_list(chunks), do: {chunks, :continue}
-  defp stream_next({:halt, result}), do: {:halt, result}
+  defp stream_next({:request, lifecycle, req, path, params, headers}) do
+    with_lifecycle(lifecycle, fn ->
+      response = Req.get(req, url: path, params: params, headers: headers, into: :self)
+      advance_stream(lifecycle, handle_stream_response(response), response_status_code(response))
+    end)
+  end
 
-  defp stream_after(:ok), do: :ok
-  defp stream_after({:error, _error}), do: :ok
-  defp stream_after(_), do: :ok
+  defp stream_next({:continue, lifecycle, status_code}) do
+    with_lifecycle(lifecycle, fn ->
+      advance_stream(lifecycle, receive_stream_chunks(), status_code)
+    end)
+  end
+
+  defp advance_stream(lifecycle, {chunks, :continue}, status_code) when is_list(chunks) do
+    {chunks, {:continue, lifecycle, status_code}}
+  end
+
+  defp advance_stream(lifecycle, {:halt, :ok}, status_code) do
+    Telemetry.stop(lifecycle, status_code)
+    {:halt, {:completed, lifecycle}}
+  end
+
+  defp advance_stream(lifecycle, {:halt, {:error, error}}, _status_code) do
+    Telemetry.exception(lifecycle, error)
+    {:halt, {:completed, lifecycle}}
+  end
+
+  defp stream_after({:completed, _lifecycle}), do: :ok
+
+  defp stream_after({:request, lifecycle, _req, _path, _params, _headers}) do
+    Telemetry.cancel(lifecycle)
+  end
+
+  defp stream_after({:continue, lifecycle, _status_code}), do: Telemetry.cancel(lifecycle)
 end
