@@ -7,7 +7,7 @@ import Config
 # Naming and casing are handled by the plugins in dev/:
 #
 #   * ApifyClient.Generator.Processor - module and function names derived from
-#     the URL path (`GET /v2/actor-runs/{runId}` => `ApifyClient.API.ActorRuns.get/2`)
+#     the URL path (`GET /v2/actor-runs/{runId}` => `ApifyClient.API.Runs.get/2`)
 #   * ApifyClient.Generator.Renderer - snake_case fields, arguments and options,
 #     with the API's own names kept for the wire
 config :oapi_generator,

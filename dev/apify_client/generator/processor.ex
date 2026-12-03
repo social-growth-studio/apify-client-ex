@@ -21,7 +21,11 @@ defmodule ApifyClient.Generator.Processor do
       | `HEAD`                   | `head`       |
 
     * a trailing segment with a single method that is not a resource is an action
-      on its parent: `POST /v2/actor-runs/{runId}/abort` => `API.ActorRuns.abort/2`
+      on its parent: `POST /v2/actor-runs/{runId}/abort` => `API.Runs.abort/2`
+    * top-level `actor-runs`, `actor-builds` and `actor-tasks` become `Runs`,
+      `Builds` and `Tasks`, as in the official JavaScript client (`client.run(id)`,
+      `client.builds()`, `client.task(id)`); the runs of one Actor stay under
+      `API.Actors.Runs`
 
   A static segment is a resource when it is top-level, has sub-paths, has more than
   one method, or is a collection (followed by an `{id}` somewhere, or a plural name
@@ -53,6 +57,13 @@ defmodule ApifyClient.Generator.Processor do
 
   # Plural-looking segments that name a single resource, not a collection.
   @singular ~w(limits statistics)
+
+  # Top-level path segments named like the official JavaScript client.
+  @top_level_modules %{
+    "actor-runs" => "Runs",
+    "actor-builds" => "Builds",
+    "actor-tasks" => "Tasks"
+  }
 
   # {method, path} => {module segments below `API`, function name}
   @overrides %{
@@ -149,7 +160,7 @@ defmodule ApifyClient.Generator.Processor do
         List.last(node) == :param or
           (node == List.last(nodes) and index > 0 and not resource?(tree, node))
       end)
-      |> Enum.map(fn {node, _index} -> Naming.camel(List.last(node)) end)
+      |> Enum.map(fn {node, _index} -> module_segment(node) end)
 
     function =
       cond do
@@ -161,6 +172,11 @@ defmodule ApifyClient.Generator.Processor do
 
     {module_segments, function}
   end
+
+  defp module_segment([segment]),
+    do: Map.get_lazy(@top_level_modules, segment, fn -> Naming.camel(segment) end)
+
+  defp module_segment(node), do: node |> List.last() |> Naming.camel()
 
   defp item_function(:get), do: :get
   defp item_function(:post), do: :create

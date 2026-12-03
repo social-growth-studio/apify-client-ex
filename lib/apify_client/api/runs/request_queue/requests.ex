@@ -1,0 +1,328 @@
+defmodule ApifyClient.API.Runs.RequestQueue.Requests do
+  @moduledoc """
+  Provides API endpoints related to api/runs/request queue/requests
+  """
+
+  @default_client ApifyClient.Client
+
+  @doc """
+  Add request to the default request queue of an Actor run
+
+  Adds a request to the default request queue of the Actor run.
+
+  This endpoint is a shortcut for getting the run's `defaultRequestQueueId` and then using the
+  [Add request to request queue](https://docs.apify.com/api/v2/request-queue-requests-post) endpoint.
+
+  ## Options
+
+    * `client_key`: A unique identifier of the client accessing the request queue. It must
+      be a string between 1 and 32 characters long. This identifier is used to
+      determine whether the queue was accessed by multiple clients. If
+      `clientKey` is not provided,
+      the system considers this API call to come from a new client. For
+      details, see the `hadMultipleClients` field returned by the [Get request queue head](https://docs.apify.com/api/v2/request-queue-head-get) endpoint.
+      
+    * `forefront`: Determines if request should be added to the head of the queue or to the
+      end. Default value is `false` (end of queue).
+      
+
+  ## Request Body
+
+  **Content Types**: `application/json`
+
+  """
+  @spec create(
+          run_id :: String.t(),
+          body :: ApifyClient.Schemas.RequestWithoutId.t(),
+          opts :: keyword
+        ) :: {:ok, ApifyClient.Schemas.AddRequestResponse.t()} | {:error, ApifyClient.Error.t()}
+  def create(run_id, body, opts \\ []) do
+    client = opts[:client] || @default_client
+
+    query =
+      for {key, name} <- [client_key: "clientKey", forefront: "forefront"],
+          Keyword.has_key?(opts, key) do
+        {name, Keyword.fetch!(opts, key)}
+      end
+
+    client.request(%{
+      args: [run_id: run_id, body: body],
+      call: {ApifyClient.API.Runs.RequestQueue.Requests, :create},
+      url:
+        "/v2/actor-runs/#{URI.encode(to_string(run_id), &URI.char_unreserved?/1)}/request-queue/requests",
+      body: body,
+      method: :post,
+      query: query,
+      request: [{"application/json", {ApifyClient.Schemas.RequestWithoutId, :t}}],
+      response: [
+        {201, {ApifyClient.Schemas.AddRequestResponse, :t}},
+        {400, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {401, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {403, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {404, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {405, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {413, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {415, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {429, {ApifyClient.Schemas.ErrorResponse, :t}}
+      ],
+      opts: opts
+    })
+  end
+
+  @doc """
+  Delete request from the default request queue of an Actor run
+
+  Deletes a request from the default request queue of the Actor run.
+
+  This endpoint is a shortcut for getting the run's `defaultRequestQueueId` and then using the
+  [Delete request from request queue](https://docs.apify.com/api/v2/request-queue-request-delete) endpoint.
+
+  ## Options
+
+    * `client_key`: A unique identifier of the client accessing the request queue. It must
+      be a string between 1 and 32 characters long. This identifier is used to
+      determine whether the queue was accessed by multiple clients. If
+      `clientKey` is not provided,
+      the system considers this API call to come from a new client. For
+      details, see the `hadMultipleClients` field returned by the [Get request queue head](https://docs.apify.com/api/v2/request-queue-head-get) endpoint.
+      
+
+  """
+  @spec delete(run_id :: String.t(), request_id :: String.t(), opts :: keyword) ::
+          :ok | {:error, ApifyClient.Error.t()}
+  def delete(run_id, request_id, opts \\ []) do
+    client = opts[:client] || @default_client
+
+    query =
+      for {key, name} <- [client_key: "clientKey"], Keyword.has_key?(opts, key) do
+        {name, Keyword.fetch!(opts, key)}
+      end
+
+    client.request(%{
+      args: [run_id: run_id, request_id: request_id],
+      call: {ApifyClient.API.Runs.RequestQueue.Requests, :delete},
+      url:
+        "/v2/actor-runs/#{URI.encode(to_string(run_id), &URI.char_unreserved?/1)}/request-queue/requests/#{URI.encode(to_string(request_id), &URI.char_unreserved?/1)}",
+      method: :delete,
+      query: query,
+      response: [
+        {204, :null},
+        {400, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {401, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {403, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {404, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {405, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {429, {ApifyClient.Schemas.ErrorResponse, :t}}
+      ],
+      opts: opts
+    })
+  end
+
+  @doc """
+  Get request from the default request queue of an Actor run
+
+  Returns a request from the default request queue of the Actor run.
+
+  This endpoint is a shortcut for getting the run's `defaultRequestQueueId` and then using the
+  [Get request from request queue](https://docs.apify.com/api/v2/request-queue-request-get) endpoint.
+
+  """
+  @spec get(run_id :: String.t(), request_id :: String.t(), opts :: keyword) ::
+          {:ok, ApifyClient.Schemas.RequestResponse.t()} | {:error, ApifyClient.Error.t()}
+  def get(run_id, request_id, opts \\ []) do
+    client = opts[:client] || @default_client
+
+    client.request(%{
+      args: [run_id: run_id, request_id: request_id],
+      call: {ApifyClient.API.Runs.RequestQueue.Requests, :get},
+      url:
+        "/v2/actor-runs/#{URI.encode(to_string(run_id), &URI.char_unreserved?/1)}/request-queue/requests/#{URI.encode(to_string(request_id), &URI.char_unreserved?/1)}",
+      method: :get,
+      response: [
+        {200, {ApifyClient.Schemas.RequestResponse, :t}},
+        {400, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {401, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {403, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {404, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {405, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {429, {ApifyClient.Schemas.ErrorResponse, :t}}
+      ],
+      opts: opts
+    })
+  end
+
+  @doc """
+  List requests in the default request queue of an Actor run
+
+  Returns a list of requests from the default request queue of the Actor run.
+
+  This endpoint is a shortcut for getting the run's `defaultRequestQueueId` and then using the
+  [List requests in request queue](https://docs.apify.com/api/v2/request-queue-requests-get) endpoint.
+
+  ## Options
+
+    * `client_key`: A unique identifier of the client accessing the request queue. It must
+      be a string between 1 and 32 characters long. This identifier is used to
+      determine whether the queue was accessed by multiple clients. If
+      `clientKey` is not provided,
+      the system considers this API call to come from a new client. For
+      details, see the `hadMultipleClients` field returned by the [Get request queue head](https://docs.apify.com/api/v2/request-queue-head-get) endpoint.
+      
+    * `exclusive_start_id`: All requests up to this one (including) are skipped from the result. (Deprecated, use `cursor` instead.)
+    * `limit`: Number of keys to be returned. Maximum value is `10000`.
+    * `cursor`: A cursor string for pagination, returned in the previous response as `nextCursor`. Use this to retrieve the next page of requests.
+    * `filter`: Filter requests by their state. Possible values are `locked` and `pending`. You can combine multiple values separated by commas, which will mean the union of these filters – requests matching any of the specified states will be returned. (Not compatible with deprecated `exclusiveStartId` parameter.)
+
+  """
+  @spec list(run_id :: String.t(), opts :: keyword) ::
+          {:ok, ApifyClient.Schemas.ListOfRequestsResponse.t()} | {:error, ApifyClient.Error.t()}
+  def list(run_id, opts \\ []) do
+    client = opts[:client] || @default_client
+
+    query =
+      for {key, name} <- [
+            client_key: "clientKey",
+            cursor: "cursor",
+            exclusive_start_id: "exclusiveStartId",
+            filter: "filter",
+            limit: "limit"
+          ],
+          Keyword.has_key?(opts, key) do
+        {name, Keyword.fetch!(opts, key)}
+      end
+
+    client.request(%{
+      args: [run_id: run_id],
+      call: {ApifyClient.API.Runs.RequestQueue.Requests, :list},
+      url:
+        "/v2/actor-runs/#{URI.encode(to_string(run_id), &URI.char_unreserved?/1)}/request-queue/requests",
+      method: :get,
+      query: query,
+      response: [
+        {200, {ApifyClient.Schemas.ListOfRequestsResponse, :t}},
+        {400, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {401, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {403, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {404, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {405, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {429, {ApifyClient.Schemas.ErrorResponse, :t}}
+      ],
+      opts: opts
+    })
+  end
+
+  @doc """
+  Unlock requests in the default request queue of an Actor run
+
+  Unlocks requests in the default request queue of the Actor run that are currently locked by the client.
+
+  This endpoint is a shortcut for getting the run's `defaultRequestQueueId` and then using the
+  [Unlock requests in request queue](https://docs.apify.com/api/v2/request-queue-requests-unlock-post) endpoint.
+
+  ## Options
+
+    * `client_key`: A unique identifier of the client accessing the request queue. It must
+      be a string between 1 and 32 characters long. This identifier is used to
+      determine whether the queue was accessed by multiple clients. If
+      `clientKey` is not provided,
+      the system considers this API call to come from a new client. For
+      details, see the `hadMultipleClients` field returned by the [Get request queue head](https://docs.apify.com/api/v2/request-queue-head-get) endpoint.
+      
+
+  """
+  @spec unlock(run_id :: String.t(), opts :: keyword) ::
+          {:ok, ApifyClient.Schemas.UnlockRequestsResponse.t()} | {:error, ApifyClient.Error.t()}
+  def unlock(run_id, opts \\ []) do
+    client = opts[:client] || @default_client
+
+    query =
+      for {key, name} <- [client_key: "clientKey"], Keyword.has_key?(opts, key) do
+        {name, Keyword.fetch!(opts, key)}
+      end
+
+    client.request(%{
+      args: [run_id: run_id],
+      call: {ApifyClient.API.Runs.RequestQueue.Requests, :unlock},
+      url:
+        "/v2/actor-runs/#{URI.encode(to_string(run_id), &URI.char_unreserved?/1)}/request-queue/requests/unlock",
+      method: :post,
+      query: query,
+      response: [
+        {200, {ApifyClient.Schemas.UnlockRequestsResponse, :t}},
+        {400, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {401, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {403, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {404, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {405, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {429, {ApifyClient.Schemas.ErrorResponse, :t}}
+      ],
+      opts: opts
+    })
+  end
+
+  @doc """
+  Update request in the default request queue of an Actor run
+
+  Updates a request in the default request queue of the Actor run.
+
+  This endpoint is a shortcut for getting the run's `defaultRequestQueueId` and then using the
+  [Update request in request queue](https://docs.apify.com/api/v2/request-queue-request-put) endpoint.
+
+  ## Options
+
+    * `forefront`: Determines if request should be added to the head of the queue or to the
+      end. Default value is `false` (end of queue).
+      
+    * `client_key`: A unique identifier of the client accessing the request queue. It must
+      be a string between 1 and 32 characters long. This identifier is used to
+      determine whether the queue was accessed by multiple clients. If
+      `clientKey` is not provided,
+      the system considers this API call to come from a new client. For
+      details, see the `hadMultipleClients` field returned by the [Get request queue head](https://docs.apify.com/api/v2/request-queue-head-get) endpoint.
+      
+
+  ## Request Body
+
+  **Content Types**: `application/json`
+
+  """
+  @spec update(
+          run_id :: String.t(),
+          request_id :: String.t(),
+          body :: ApifyClient.Schemas.RequestWithoutId.t(),
+          opts :: keyword
+        ) ::
+          {:ok, ApifyClient.Schemas.UpdateRequestResponse.t()} | {:error, ApifyClient.Error.t()}
+  def update(run_id, request_id, body, opts \\ []) do
+    client = opts[:client] || @default_client
+
+    query =
+      for {key, name} <- [client_key: "clientKey", forefront: "forefront"],
+          Keyword.has_key?(opts, key) do
+        {name, Keyword.fetch!(opts, key)}
+      end
+
+    client.request(%{
+      args: [run_id: run_id, request_id: request_id, body: body],
+      call: {ApifyClient.API.Runs.RequestQueue.Requests, :update},
+      url:
+        "/v2/actor-runs/#{URI.encode(to_string(run_id), &URI.char_unreserved?/1)}/request-queue/requests/#{URI.encode(to_string(request_id), &URI.char_unreserved?/1)}",
+      body: body,
+      method: :put,
+      query: query,
+      request: [{"application/json", {ApifyClient.Schemas.RequestWithoutId, :t}}],
+      response: [
+        {200, {ApifyClient.Schemas.UpdateRequestResponse, :t}},
+        {400, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {401, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {403, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {404, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {405, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {413, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {415, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {429, {ApifyClient.Schemas.ErrorResponse, :t}}
+      ],
+      opts: opts
+    })
+  end
+end
