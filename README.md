@@ -216,6 +216,8 @@ mix apify.gen           # regenerate lib/apify_client/{api,schemas}
 
 The generator plugins live in `dev/apify_client/generator/`. CI checks that the generated code matches the committed description.
 
+`examples/smoke/` has scripts that check the client against a real Apify account and clean up after themselves; see its README.
+
 ## Contributing
 
 1. Fork the repository

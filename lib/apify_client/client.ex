@@ -290,12 +290,20 @@ defmodule ApifyClient.Client do
   defp empty_value({:string, _format}), do: ""
   defp empty_value(_type), do: nil
 
+  # The declared type for `status`. The API doesn't always answer with the
+  # success status the description declares (200 vs 201), so a 2xx status
+  # without a declaration of its own uses the declared success type.
   defp response_type(operation, status) do
     responses = Map.get(operation, :response, [])
 
-    case List.keyfind(responses, status, 0) || List.keyfind(responses, :default, 0) do
+    found =
+      List.keyfind(responses, status, 0) ||
+        (status in 200..299 && Enum.find(responses, &match?({s, _type} when s in 200..299, &1))) ||
+        List.keyfind(responses, :default, 0)
+
+    case found do
       {_status, type} -> type
-      nil -> :any
+      _none -> :any
     end
   end
 

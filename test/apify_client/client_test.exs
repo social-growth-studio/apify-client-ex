@@ -9,6 +9,7 @@ defmodule ApifyClient.ClientTest do
   alias ApifyClient.API.Datasets
   alias ApifyClient.API.Datasets.Items
   alias ApifyClient.API.KeyValueStores.Records
+  alias ApifyClient.API.RequestQueues.Head
   alias ApifyClient.API.Runs
   alias ApifyClient.API.Users.Me
   alias ApifyClient.Config
@@ -97,6 +98,14 @@ defmodule ApifyClient.ClientTest do
       assert run.default_dataset_id == "dataset-1"
       assert run.started_at == ~U[2026-01-02 03:04:05.000Z]
       assert run.finished_at == nil
+    end
+
+    test "uses the declared success type when the API answers with another 2xx status" do
+      # The description declares 201 for locking the queue head.
+      Req.Test.stub(__MODULE__, &json(&1, 200, %{"data" => %{"lockSecs" => 60, "items" => []}}))
+
+      assert {:ok, %Schemas.LockedRequestQueueHead{lock_secs: 60, items: []}} =
+               Head.lock("queue-1", opts(lock_secs: 60))
     end
 
     test "picks the union member whose constant fields match" do
