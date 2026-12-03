@@ -14,10 +14,15 @@ defmodule ApifyClient.Resources.Actor do
     WebhookCollection
   }
 
-  # Override safe_id to handle actor-specific ID encoding (slash to tilde)
+  @doc """
+  Encodes an actor ID for use in a URL path.
+
+  Actor IDs in the `username/actor-name` form use `~` as the separator in API paths.
+  """
   def safe_id(id) when is_binary(id) do
-    # For actors, convert slash to tilde as per API docs
-    String.replace(id, "/", "~")
+    id
+    |> String.replace("/", "~")
+    |> URI.encode_www_form()
   end
 
   @type call_options :: %{

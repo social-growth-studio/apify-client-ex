@@ -146,7 +146,7 @@ defmodule ApifyClient.Base.ResourceClient do
         |> Map.new()
       end
 
-      defoverridable get: 1, update: 2, delete: 1
+      defoverridable get: 1, update: 2, delete: 1, safe_id: 1
     end
   end
 end

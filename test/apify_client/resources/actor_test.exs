@@ -48,9 +48,14 @@ defmodule ApifyClient.Resources.ActorTest do
   end
 
   describe "safe_id/1" do
-    test "URL encodes special characters" do
-      assert Actor.safe_id("user/actor") == "user%2Factor"
+    test "uses a tilde between username and actor name" do
+      assert Actor.safe_id("user/actor") == "user~actor"
+      assert Actor.safe_id("user~actor") == "user~actor"
       assert Actor.safe_id("normal-id") == "normal-id"
+    end
+
+    test "URL encodes other special characters" do
+      assert Actor.safe_id("user/actor?x") == "user~actor%3Fx"
     end
   end
 end
