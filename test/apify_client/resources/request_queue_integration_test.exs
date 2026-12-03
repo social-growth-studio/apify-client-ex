@@ -102,7 +102,7 @@ defmodule ApifyClient.Resources.RequestQueueIntegrationTest do
       # If head is empty, try listing requests to verify they were added
       {:ok, requests_list} = RequestQueue.list_requests(queue_client, limit: 1)
 
-      if requests_list && length(requests_list["items"]) > 0 do
+      if requests_list && requests_list["items"] != [] do
         first_request = List.first(requests_list["items"])
         assert is_map(first_request)
         assert is_binary(first_request["id"])
@@ -133,7 +133,7 @@ defmodule ApifyClient.Resources.RequestQueueIntegrationTest do
     {:ok, requests_list} = RequestQueue.list_requests(queue_client)
     assert is_map(requests_list)
     assert is_list(requests_list["items"])
-    assert length(requests_list["items"]) >= 1
+    assert [_ | _] = requests_list["items"]
 
     # Test deleting a specific request
     if request2 && request2["id"] do
@@ -202,7 +202,7 @@ defmodule ApifyClient.Resources.RequestQueueIntegrationTest do
       end)
       |> Enum.map(fn {:ok, request} -> request end)
 
-    assert length(successful_requests) >= 1
+    assert [_ | _] = successful_requests
 
     # Clean up
     RequestQueue.delete(queue_client)
@@ -299,7 +299,7 @@ defmodule ApifyClient.Resources.RequestQueueIntegrationTest do
       # If head is empty, try listing requests to see if it was added
       {:ok, requests_list} = RequestQueue.list_requests(queue_client, limit: 1)
 
-      if requests_list && length(requests_list["items"]) > 0 do
+      if requests_list && requests_list["items"] != [] do
         first_request = List.first(requests_list["items"])
         assert first_request["url"] == "https://api.example.com/custom"
         assert first_request["method"] == "GET"
@@ -355,7 +355,7 @@ defmodule ApifyClient.Resources.RequestQueueIntegrationTest do
     assert is_list(queues_list["items"])
 
     # If there are results, verify they contain the search term
-    if length(queues_list["items"]) > 0 do
+    if queues_list["items"] != [] do
       first_queue = List.first(queues_list["items"])
       assert is_binary(first_queue["name"])
     end

@@ -1,8 +1,8 @@
 defmodule ApifyClient.Resources.ActorTest do
   use ExUnit.Case, async: true
 
-  alias ApifyClient.Resources.Actor
   alias ApifyClient.{Config, HTTPClient}
+  alias ApifyClient.Resources.Actor
 
   setup do
     config = Config.new(token: "test-token")

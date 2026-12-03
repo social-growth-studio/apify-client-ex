@@ -122,7 +122,7 @@ defmodule ApifyClient.Resources.DatasetIntegrationTest do
     {:ok, stream} = Dataset.stream_items(dataset_client)
     streamed_items = Enum.to_list(stream)
     # Verify we get at least one item (might be timing-dependent in live tests)
-    assert length(streamed_items) >= 1
+    assert [_ | _] = streamed_items
     assert length(streamed_items) <= 2
 
     # Clean up: delete the dataset
@@ -156,7 +156,7 @@ defmodule ApifyClient.Resources.DatasetIntegrationTest do
     assert is_list(datasets_list["items"])
 
     # If there are results, verify they contain the search term
-    if length(datasets_list["items"]) > 0 do
+    if datasets_list["items"] != [] do
       first_dataset = List.first(datasets_list["items"])
       assert is_binary(first_dataset["name"])
     end

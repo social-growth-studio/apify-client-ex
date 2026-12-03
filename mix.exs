@@ -8,7 +8,7 @@ defmodule ApifyClient.MixProject do
     [
       app: :apify_client,
       version: @version,
-      elixir: "~> 1.17",
+      elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       docs: docs(),
@@ -17,8 +17,13 @@ defmodule ApifyClient.MixProject do
       dialyzer: [
         plt_file: {:no_warn, "priv/plts/dialyzer.plt"}
       ],
-      test_coverage: [tool: ExCoveralls],
-      preferred_cli_env: [
+      test_coverage: [tool: ExCoveralls]
+    ]
+  end
+
+  def cli do
+    [
+      preferred_envs: [
         coveralls: :test,
         "coveralls.detail": :test,
         "coveralls.post": :test,
@@ -36,7 +41,7 @@ defmodule ApifyClient.MixProject do
 
   defp deps do
     [
-      {:req, "~> 0.6.1"},
+      {:req, "~> 0.7"},
       {:telemetry, "~> 1.0"},
       {:jason, "~> 1.4"},
       {:nimble_options, "~> 1.1"},
@@ -47,7 +52,6 @@ defmodule ApifyClient.MixProject do
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:excoveralls, "~> 0.18", only: :test},
       {:bypass, "~> 2.1", only: :test},
-      {:mox, "~> 1.1", only: :test},
       {:reqord, "~> 0.3", only: :test}
     ]
   end

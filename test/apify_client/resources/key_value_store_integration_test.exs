@@ -252,7 +252,7 @@ defmodule ApifyClient.Resources.KeyValueStoreIntegrationTest do
     assert is_list(stores_list["items"])
 
     # If there are results, verify they contain the search term
-    if length(stores_list["items"]) > 0 do
+    if stores_list["items"] != [] do
       first_store = List.first(stores_list["items"])
       assert is_binary(first_store["name"])
     end

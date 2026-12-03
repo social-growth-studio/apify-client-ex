@@ -171,7 +171,7 @@ defmodule ApifyClient.Resources.UserIntegrationTest do
     assert dispatches_list["offset"] == 0
 
     # If there are webhook dispatches, verify their structure
-    if length(dispatches_list["items"]) > 0 do
+    if dispatches_list["items"] != [] do
       dispatch = List.first(dispatches_list["items"])
       assert is_binary(dispatch["id"])
       assert is_binary(dispatch["userId"])

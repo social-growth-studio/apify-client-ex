@@ -113,7 +113,7 @@ defmodule ApifyClient.Resources.ActorExecutionTest do
 
         assert is_list(items)
 
-        if record_mode and length(items) > 0 do
+        if record_mode and items != [] do
           IO.puts("📊 Results: #{length(items)} items")
           IO.puts("📄 Sample item: #{inspect(List.first(items))}")
         end
@@ -236,7 +236,7 @@ defmodule ApifyClient.Resources.ActorExecutionTest do
         if record_mode do
           IO.puts("📊 Scraped items: #{length(items)}")
 
-          if length(items) > 0 do
+          if items != [] do
             first_item = List.first(items)
             IO.puts("📄 Sample scraped data:")
             IO.puts("   URL: #{first_item["url"]}")

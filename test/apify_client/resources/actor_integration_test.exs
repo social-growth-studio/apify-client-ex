@@ -100,7 +100,7 @@ defmodule ApifyClient.Resources.ActorIntegrationTest do
     assert is_map(builds_list)
     assert is_list(builds_list["items"])
 
-    if length(builds_list["items"]) > 0 do
+    if builds_list["items"] != [] do
       build = List.first(builds_list["items"])
       assert is_binary(build["id"])
       # actorId might be nil in some API responses
@@ -131,7 +131,7 @@ defmodule ApifyClient.Resources.ActorIntegrationTest do
     assert is_map(runs_list)
     assert is_list(runs_list["items"])
 
-    if length(runs_list["items"]) > 0 do
+    if runs_list["items"] != [] do
       run = List.first(runs_list["items"])
       assert is_binary(run["id"])
       assert is_binary(run["actId"])
