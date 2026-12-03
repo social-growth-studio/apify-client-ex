@@ -65,7 +65,7 @@ defmodule ApifyClient.Resources.Actor do
   """
   @spec call(t(), any(), call_options()) :: {:ok, map()} | {:error, Error.t()}
   def call(actor, input, options \\ %{}) do
-    params = build_call_params(options)
+    params = build_call_params(options, actor.client.config.json_library)
     opts = build_call_opts(options)
 
     HTTPClient.post(
@@ -187,14 +187,14 @@ defmodule ApifyClient.Resources.Actor do
 
   # Private helper functions
 
-  defp build_call_params(options) do
+  defp build_call_params(options, json_library) do
     # Convert keyword list to map if needed
     options_map = if is_list(options), do: Map.new(options), else: options
 
     options_map
     |> Map.take([:build, :memory, :timeout, :wait_for_finish, :max_items, :max_total_charge_usd])
     |> Map.new(fn {k, v} -> {Atom.to_string(k), v} end)
-    |> Map.put("webhooks", encode_webhooks(options_map[:webhooks]))
+    |> Map.put("webhooks", encode_webhooks(options_map[:webhooks], json_library))
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Map.new()
   end
@@ -209,12 +209,12 @@ defmodule ApifyClient.Resources.Actor do
     end
   end
 
-  defp encode_webhooks(nil), do: nil
-  defp encode_webhooks([]), do: nil
+  defp encode_webhooks(nil, _json_library), do: nil
+  defp encode_webhooks([], _json_library), do: nil
 
-  defp encode_webhooks(webhooks) when is_list(webhooks) do
-    webhooks
-    |> Jason.encode!()
+  defp encode_webhooks(webhooks, json_library) when is_list(webhooks) do
+    json_library
+    |> ApifyClient.JSON.encode!(webhooks)
     |> Base.encode64()
   end
 

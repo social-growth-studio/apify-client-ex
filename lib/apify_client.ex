@@ -80,6 +80,8 @@ defmodule ApifyClient do
     * `:min_delay_between_retries_ms` - Minimum delay between retries in milliseconds (default: 500)
     * `:timeout_ms` - Request timeout in milliseconds (default: 360_000)
     * `:user_agent_suffix` - Suffix to append to the User-Agent header
+    * `:json_library` - `ApifyClient.JSON` adapter used to encode and decode JSON
+      (default: `ApifyClient.JSON.Native`, see `ApifyClient.JSON`)
 
   ## Examples
 

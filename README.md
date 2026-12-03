@@ -66,11 +66,27 @@ client = ApifyClient.new(
   base_url: "https://api.apify.com",      # Base URL (default)
   timeout_ms: 60_000,                     # Request timeout (default: 360_000)
   max_retries: 5,                         # Max retries (default: 8)
-  min_delay_between_retries_ms: 1000      # Min delay between retries (default: 500)
+  min_delay_between_retries_ms: 1000,    # Min delay between retries (default: 500)
+  json_library: ApifyClient.JSON.Native   # JSON adapter (default)
 )
 ```
 
 The API token can also be set via the `APIFY_TOKEN` environment variable. You can find your API token in the [Apify console](https://console.apify.com/account/integrations).
+
+### JSON library
+
+Request bodies and responses are encoded and decoded through the `ApifyClient.JSON`
+behaviour. The default adapter, `ApifyClient.JSON.Native`, uses Elixir's built-in
+`JSON` module, so no JSON dependency is required. To use [Jason](https://hex.pm/packages/jason)
+(for example because your input structs derive `Jason.Encoder`), add it to your
+dependencies and configure:
+
+```elixir
+config :apify_client, :json_library, ApifyClient.JSON.Jason
+```
+
+Any module implementing the `ApifyClient.JSON` behaviour (`encode_to_iodata!/1` and
+`decode/1`) can be used, globally or per client via the `:json_library` option.
 
 ## Key Features
 

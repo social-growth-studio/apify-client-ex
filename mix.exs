@@ -43,8 +43,8 @@ defmodule ApifyClient.MixProject do
     [
       {:req, "~> 0.7"},
       {:telemetry, "~> 1.0"},
-      {:jason, "~> 1.4"},
       {:nimble_options, "~> 1.1"},
+      {:jason, "~> 1.4", optional: true},
 
       # Dev/test dependencies
       {:ex_doc, "~> 0.31", only: :dev, runtime: false},
@@ -84,6 +84,11 @@ defmodule ApifyClient.MixProject do
           ApifyClient,
           ApifyClient.Config,
           ApifyClient.HTTPClient
+        ],
+        JSON: [
+          ApifyClient.JSON,
+          ApifyClient.JSON.Native,
+          ApifyClient.JSON.Jason
         ],
         Resources: [
           ApifyClient.Actor,

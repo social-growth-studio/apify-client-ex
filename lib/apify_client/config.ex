@@ -10,7 +10,8 @@ defmodule ApifyClient.Config do
           max_retries: non_neg_integer(),
           min_delay_between_retries_ms: non_neg_integer(),
           timeout_ms: non_neg_integer(),
-          user_agent_suffix: String.t() | nil
+          user_agent_suffix: String.t() | nil,
+          json_library: module()
         }
 
   @enforce_keys [
@@ -18,7 +19,8 @@ defmodule ApifyClient.Config do
     :public_base_url,
     :max_retries,
     :min_delay_between_retries_ms,
-    :timeout_ms
+    :timeout_ms,
+    :json_library
   ]
   defstruct [
     :token,
@@ -27,7 +29,8 @@ defmodule ApifyClient.Config do
     :max_retries,
     :min_delay_between_retries_ms,
     :timeout_ms,
-    :user_agent_suffix
+    :user_agent_suffix,
+    :json_library
   ]
 
   @default_base_url "https://api.apify.com"
@@ -47,6 +50,8 @@ defmodule ApifyClient.Config do
     * `:min_delay_between_retries_ms` - Minimum delay between retries in milliseconds (default: 500)
     * `:timeout_ms` - Request timeout in milliseconds (default: 360_000)
     * `:user_agent_suffix` - Suffix to append to the User-Agent header
+    * `:json_library` - `ApifyClient.JSON` adapter used to encode and decode JSON
+      (default: `config :apify_client, :json_library`, or `ApifyClient.JSON.Native`)
   """
   @spec new(keyword()) :: t()
   def new(opts \\ []) do
@@ -61,7 +66,8 @@ defmodule ApifyClient.Config do
       min_delay_between_retries_ms:
         opts[:min_delay_between_retries_ms] || @default_min_delay_between_retries_ms,
       timeout_ms: opts[:timeout_ms] || @default_timeout_ms,
-      user_agent_suffix: opts[:user_agent_suffix]
+      user_agent_suffix: opts[:user_agent_suffix],
+      json_library: opts[:json_library] || ApifyClient.JSON.default_adapter()
     }
   end
 

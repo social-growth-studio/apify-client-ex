@@ -10,18 +10,8 @@ defmodule ApifyClient.Resources.RequestQueue do
   """
   @spec add_request(t(), map()) :: {:ok, map()} | {:error, Error.t()}
   def add_request(queue, request) do
-    # Convert atom keys to string keys and handle payload
-    request_with_string_keys = atomize_to_string_keys(request)
-
-    # Convert payload to JSON string if it's a map/list
-    request_with_string_payload =
-      case request_with_string_keys["payload"] do
-        nil -> request_with_string_keys
-        payload when is_binary(payload) -> request_with_string_keys
-        payload -> Map.put(request_with_string_keys, "payload", Jason.encode!(payload))
-      end
-
-    HTTPClient.post(queue.http_client, url(queue, "requests"), request_with_string_payload)
+    request = prepare_request(request, queue.client.config.json_library)
+    HTTPClient.post(queue.http_client, url(queue, "requests"), request)
   end
 
   @doc """
@@ -77,23 +67,10 @@ defmodule ApifyClient.Resources.RequestQueue do
   """
   @spec batch_add_requests(t(), list(map())) :: {:ok, map()} | {:error, Error.t()}
   def batch_add_requests(queue, requests) do
-    # Convert atom keys to string keys and handle payload for each request
-    requests_with_string_payloads =
-      Enum.map(requests, fn request ->
-        request_with_string_keys = atomize_to_string_keys(request)
+    json_library = queue.client.config.json_library
+    requests = Enum.map(requests, &prepare_request(&1, json_library))
 
-        case request_with_string_keys["payload"] do
-          nil -> request_with_string_keys
-          payload when is_binary(payload) -> request_with_string_keys
-          payload -> Map.put(request_with_string_keys, "payload", Jason.encode!(payload))
-        end
-      end)
-
-    HTTPClient.post(
-      queue.http_client,
-      url(queue, "requests/batch"),
-      requests_with_string_payloads
-    )
+    HTTPClient.post(queue.http_client, url(queue, "requests/batch"), requests)
   end
 
   @doc """
@@ -103,6 +80,17 @@ defmodule ApifyClient.Resources.RequestQueue do
   def list_requests(queue, opts \\ []) do
     params = build_params(opts)
     HTTPClient.get(queue.http_client, url(queue, "requests"), params: params)
+  end
+
+  # The API expects `payload` as a string, so structured payloads are encoded.
+  defp prepare_request(request, json_library) do
+    request = atomize_to_string_keys(request)
+
+    case request["payload"] do
+      nil -> request
+      payload when is_binary(payload) -> request
+      payload -> Map.put(request, "payload", ApifyClient.JSON.encode!(json_library, payload))
+    end
   end
 
   # Helper function to convert atom keys to string keys recursively

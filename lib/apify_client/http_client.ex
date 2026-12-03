@@ -33,13 +33,14 @@ defmodule ApifyClient.HTTPClient do
       base_url: base_url,
       headers: headers,
       receive_timeout: config.timeout_ms,
-      max_redirects: 3
+      max_redirects: 3,
+      decoders: json_decoders(config.json_library)
     ]
 
     req =
       (base_options ++ req_options)
       |> Req.new()
-      |> attach_error_handler()
+      |> attach_error_handler(config.json_library)
 
     %__MODULE__{
       config: config,
@@ -62,14 +63,14 @@ defmodule ApifyClient.HTTPClient do
   Performs a POST request.
   """
   @spec post(t(), String.t(), term(), keyword()) :: {:ok, term()} | {:error, Error.t()}
-  def post(%__MODULE__{req: req}, path, body, opts \\ []) do
+  def post(%__MODULE__{req: req, config: config}, path, body, opts \\ []) do
     req_opts =
       [
         url: path,
         params: Keyword.get(opts, :params, %{}),
         headers: Keyword.get(opts, :headers, [])
       ]
-      |> add_body(body, Keyword.get(opts, :content_type, "application/json"))
+      |> add_body(body, Keyword.get(opts, :content_type, "application/json"), config.json_library)
 
     request(req, :post, path, req_opts)
   end
@@ -78,14 +79,14 @@ defmodule ApifyClient.HTTPClient do
   Performs a PUT request.
   """
   @spec put(t(), String.t(), term(), keyword()) :: {:ok, term()} | {:error, Error.t()}
-  def put(%__MODULE__{req: req}, path, body, opts \\ []) do
+  def put(%__MODULE__{req: req, config: config}, path, body, opts \\ []) do
     req_opts =
       [
         url: path,
         params: Keyword.get(opts, :params, %{}),
         headers: Keyword.get(opts, :headers, [])
       ]
-      |> add_body(body, Keyword.get(opts, :content_type, "application/json"))
+      |> add_body(body, Keyword.get(opts, :content_type, "application/json"), config.json_library)
 
     request(req, :put, path, req_opts)
   end
@@ -94,14 +95,14 @@ defmodule ApifyClient.HTTPClient do
   Performs a PATCH request.
   """
   @spec patch(t(), String.t(), term(), keyword()) :: {:ok, term()} | {:error, Error.t()}
-  def patch(%__MODULE__{req: req}, path, body, opts \\ []) do
+  def patch(%__MODULE__{req: req, config: config}, path, body, opts \\ []) do
     req_opts =
       [
         url: path,
         params: Keyword.get(opts, :params, %{}),
         headers: Keyword.get(opts, :headers, [])
       ]
-      |> add_body(body, Keyword.get(opts, :content_type, "application/json"))
+      |> add_body(body, Keyword.get(opts, :content_type, "application/json"), config.json_library)
 
     request(req, :patch, path, req_opts)
   end
@@ -146,7 +147,7 @@ defmodule ApifyClient.HTTPClient do
     with_lifecycle(lifecycle, fn ->
       response = Req.request(req, opts |> Keyword.put(:url, path) |> Keyword.put(:method, method))
       classify_response_error(lifecycle, response)
-      result = handle_response(response)
+      result = handle_response(response, json_library(req))
 
       emit_request_result(lifecycle, result, response)
       result
@@ -205,14 +206,25 @@ defmodule ApifyClient.HTTPClient do
     end
   end
 
-  defp attach_error_handler(req) do
-    Req.Request.register_options(req, [:on_error])
+  # Req's built-in `:json` request option and JSON decoder are hard-wired to
+  # Jason, so bodies are encoded and decoded through the configured adapter.
+  defp json_decoders(json_library) do
+    [json: &json_library.decode/1, json_api: &json_library.decode/1]
+  end
 
-    Req.Request.append_error_steps(req,
+  defp json_library(%Req.Request{} = req) do
+    Req.Request.fetch_option!(req, :apify_json_library)
+  end
+
+  defp attach_error_handler(req, json_library) do
+    req
+    |> Req.Request.register_options([:on_error, :apify_json_library])
+    |> Req.Request.merge_options(apify_json_library: json_library)
+    |> Req.Request.append_error_steps(
       handle_http_errors: fn req ->
         case req.response do
           %Req.Response{status: status} = response when status >= 400 ->
-            error = build_api_error(response)
+            error = build_api_error(response, json_library)
             {req, {:error, error}}
 
           _ ->
@@ -222,21 +234,35 @@ defmodule ApifyClient.HTTPClient do
     )
   end
 
-  defp add_body(opts, nil, _content_type), do: opts
+  defp add_body(opts, nil, _content_type, _json_library), do: opts
 
-  defp add_body(opts, body, "application/json") do
-    Keyword.put(opts, :json, body)
+  defp add_body(opts, body, "application/json" = content_type, json_library) do
+    put_body(opts, json_library.encode_to_iodata!(body), content_type)
   end
 
-  defp add_body(opts, body, content_type) do
+  defp add_body(opts, body, content_type, _json_library) do
+    put_body(opts, body, content_type)
+  end
+
+  # A content type set by the caller in `:headers` wins over the default.
+  defp put_body(opts, body, content_type) do
+    headers = opts |> Keyword.get(:headers, []) |> Enum.to_list()
+
+    headers =
+      if Enum.any?(headers, &content_type_header?/1),
+        do: headers,
+        else: [{"content-type", content_type} | headers]
+
     opts
     |> Keyword.put(:body, body)
-    |> Keyword.update(:headers, [{"content-type", content_type}], fn headers ->
-      [{"content-type", content_type} | headers]
-    end)
+    |> Keyword.put(:headers, headers)
   end
 
-  defp handle_response({:ok, %Req.Response{status: status, body: body}})
+  defp content_type_header?({name, _value}) do
+    name |> to_string() |> String.downcase() |> String.replace("_", "-") == "content-type"
+  end
+
+  defp handle_response({:ok, %Req.Response{status: status, body: body}}, _json_library)
        when status >= 200 and status < 300 do
     result =
       case body do
@@ -247,22 +273,33 @@ defmodule ApifyClient.HTTPClient do
     {:ok, result}
   end
 
-  defp handle_response({:ok, %Req.Response{status: 204}}) do
+  defp handle_response({:ok, %Req.Response{status: 204}}, _json_library) do
     {:ok, nil}
   end
 
-  defp handle_response({:ok, %Req.Response{} = response}) do
-    {:error, build_api_error(response)}
+  defp handle_response({:ok, %Req.Response{} = response}, json_library) do
+    {:error, build_api_error(response, json_library)}
   end
 
-  defp handle_response({:error, error}) do
+  defp handle_response({:error, error}, _json_library) do
     {:error, Error.new(:network_error, Exception.message(error))}
   end
 
-  defp build_api_error(%Req.Response{status: status, body: body}) do
-    {type, message} = parse_error_response(status, body)
+  defp build_api_error(%Req.Response{status: status, body: body}, json_library) do
+    {type, message} = parse_error_response(status, decode_error_body(body, json_library))
     Error.new(type, message, %{status_code: status, body: body})
   end
+
+  # Error bodies that Req did not decode (e.g. a non-JSON content type) may
+  # still carry a JSON error payload.
+  defp decode_error_body(body, json_library) when is_binary(body) do
+    case json_library.decode(body) do
+      {:ok, decoded} -> decoded
+      {:error, _reason} -> body
+    end
+  end
+
+  defp decode_error_body(body, _json_library), do: body
 
   defp parse_error_response(@rate_limit_exceeded_status, body) do
     message = get_error_message(body, "Rate limit exceeded")
@@ -338,26 +375,21 @@ defmodule ApifyClient.HTTPClient do
     body["error"]["message"] || body["error"] || body["message"] || default
   end
 
-  defp get_error_message(body, default) when is_binary(body) do
-    case Jason.decode(body) do
-      {:ok, decoded} -> get_error_message(decoded, default)
-      {:error, _} -> body
-    end
-  end
+  defp get_error_message(body, _default) when is_binary(body), do: body
 
   defp get_error_message(_, default), do: default
 
   # Stream handling functions
-  defp handle_stream_response({:ok, %Req.Response{status: status}})
+  defp handle_stream_response({:ok, %Req.Response{status: status}}, _json_library)
        when status >= 200 and status < 300 do
     receive_stream_chunks()
   end
 
-  defp handle_stream_response({:ok, response}) do
-    {:halt, {:error, build_api_error(response)}}
+  defp handle_stream_response({:ok, response}, json_library) do
+    {:halt, {:error, build_api_error(response, json_library)}}
   end
 
-  defp handle_stream_response({:error, error}) do
+  defp handle_stream_response({:error, error}, _json_library) do
     {:halt, {:error, Error.new(:network_error, Exception.message(error))}}
   end
 
@@ -380,7 +412,12 @@ defmodule ApifyClient.HTTPClient do
   defp stream_next({:request, lifecycle, req, path, params, headers}) do
     with_lifecycle(lifecycle, fn ->
       response = Req.get(req, url: path, params: params, headers: headers, into: :self)
-      advance_stream(lifecycle, handle_stream_response(response), response_status_code(response))
+
+      advance_stream(
+        lifecycle,
+        handle_stream_response(response, json_library(req)),
+        response_status_code(response)
+      )
     end)
   end
 
