@@ -1,0 +1,177 @@
+defmodule ApifyClient.API.ActorRuns.KeyValueStore.Records do
+  @moduledoc """
+  Provides API endpoints related to api/actor runs/key value store/records
+  """
+
+  @default_client ApifyClient.Client
+
+  @doc """
+  Delete record from the default key-value store of an Actor run
+
+  Removes a record specified by a key from the default key-value store of the Actor run.
+
+  This endpoint is a shortcut for getting the run's `defaultKeyValueStoreId` and then using the
+  [Delete key-value store record](https://docs.apify.com/api/v2/key-value-store-record-delete) endpoint.
+
+  """
+  @spec delete(run_id :: String.t(), record_key :: String.t(), opts :: keyword) ::
+          :ok | {:error, ApifyClient.Error.t()}
+  def delete(run_id, record_key, opts \\ []) do
+    client = opts[:client] || @default_client
+
+    client.request(%{
+      args: [run_id: run_id, record_key: record_key],
+      call: {ApifyClient.API.ActorRuns.KeyValueStore.Records, :delete},
+      url:
+        "/v2/actor-runs/#{URI.encode(to_string(run_id), &URI.char_unreserved?/1)}/key-value-store/records/#{URI.encode(to_string(record_key), &URI.char_unreserved?/1)}",
+      method: :delete,
+      response: [
+        {204, :null},
+        {400, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {401, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {403, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {404, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {405, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {429, {ApifyClient.Schemas.ErrorResponse, :t}}
+      ],
+      opts: opts
+    })
+  end
+
+  @doc """
+  Get record from the default key-value store of an Actor run
+
+  Gets a value stored under a specific key in the default key-value store of the Actor run.
+
+  This endpoint is a shortcut for getting the run's `defaultKeyValueStoreId` and then using the
+  [Get key-value store record](https://docs.apify.com/api/v2/key-value-store-record-get) endpoint.
+
+  ## Options
+
+    * `signature`: Signature used for the access.
+    * `attachment`: If `true` or `1`, the response will be served with `Content-Disposition: attachment` header,
+      causing web browsers to offer downloading HTML records instead of displaying them.
+      
+
+  """
+  @spec get(run_id :: String.t(), record_key :: String.t(), opts :: keyword) ::
+          {:ok, map} | {:error, ApifyClient.Error.t()}
+  def get(run_id, record_key, opts \\ []) do
+    client = opts[:client] || @default_client
+
+    query =
+      for {key, name} <- [attachment: "attachment", signature: "signature"],
+          Keyword.has_key?(opts, key) do
+        {name, Keyword.fetch!(opts, key)}
+      end
+
+    client.request(%{
+      args: [run_id: run_id, record_key: record_key],
+      call: {ApifyClient.API.ActorRuns.KeyValueStore.Records, :get},
+      url:
+        "/v2/actor-runs/#{URI.encode(to_string(run_id), &URI.char_unreserved?/1)}/key-value-store/records/#{URI.encode(to_string(record_key), &URI.char_unreserved?/1)}",
+      method: :get,
+      query: query,
+      response: [
+        {200, :map},
+        {302, :null},
+        {400, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {401, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {403, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {404, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {405, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {429, {ApifyClient.Schemas.ErrorResponse, :t}}
+      ],
+      opts: opts
+    })
+  end
+
+  @doc """
+  Download records from the default key-value store of an Actor run
+
+  Downloads all records from the default key-value store of the Actor run as a ZIP archive.
+
+  This endpoint is a shortcut for getting the run's `defaultKeyValueStoreId` and then using the
+  [Download key-value store records](https://docs.apify.com/api/v2/key-value-store-records-get) endpoint.
+
+  ## Options
+
+    * `collection`: If specified, only records belonging to a specific collection from the key-value store schema. The key-value store need to have a schema defined for this parameter to work.
+      
+    * `prefix`: If specified, only records whose key starts with the given prefix are included in the archive.
+      
+    * `signature`: Signature used for the access.
+
+  """
+  @spec list(run_id :: String.t(), opts :: keyword) ::
+          {:ok, binary} | {:error, ApifyClient.Error.t()}
+  def list(run_id, opts \\ []) do
+    client = opts[:client] || @default_client
+
+    query =
+      for {key, name} <- [collection: "collection", prefix: "prefix", signature: "signature"],
+          Keyword.has_key?(opts, key) do
+        {name, Keyword.fetch!(opts, key)}
+      end
+
+    client.request(%{
+      args: [run_id: run_id],
+      call: {ApifyClient.API.ActorRuns.KeyValueStore.Records, :list},
+      url:
+        "/v2/actor-runs/#{URI.encode(to_string(run_id), &URI.char_unreserved?/1)}/key-value-store/records",
+      method: :get,
+      query: query,
+      response: [
+        {200, {:string, "binary"}},
+        {400, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {401, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {403, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {404, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {405, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {429, {ApifyClient.Schemas.ErrorResponse, :t}}
+      ],
+      opts: opts
+    })
+  end
+
+  @doc """
+  Set record in the default key-value store of an Actor run
+
+  Stores a value under a specific key in the default key-value store of the Actor run.
+
+  This endpoint is a shortcut for getting the run's `defaultKeyValueStoreId` and then using the
+  [Set key-value store record](https://docs.apify.com/api/v2/key-value-store-record-put) endpoint.
+
+  ## Request Body
+
+  **Content Types**: `*/*`, `application/json`
+
+  """
+  @spec update(run_id :: String.t(), record_key :: String.t(), body :: map, opts :: keyword) ::
+          {:ok, map} | {:error, ApifyClient.Error.t()}
+  def update(run_id, record_key, body, opts \\ []) do
+    client = opts[:client] || @default_client
+
+    client.request(%{
+      args: [run_id: run_id, record_key: record_key, body: body],
+      call: {ApifyClient.API.ActorRuns.KeyValueStore.Records, :update},
+      url:
+        "/v2/actor-runs/#{URI.encode(to_string(run_id), &URI.char_unreserved?/1)}/key-value-store/records/#{URI.encode(to_string(record_key), &URI.char_unreserved?/1)}",
+      body: body,
+      method: :put,
+      request: [{"*/*", :map}, {"application/json", :map}],
+      response: [
+        {201, :map},
+        {400, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {401, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {403, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {404, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {405, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {413, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {415, {ApifyClient.Schemas.ErrorResponse, :t}},
+        {429, {ApifyClient.Schemas.ErrorResponse, :t}}
+      ],
+      opts: opts
+    })
+  end
+end

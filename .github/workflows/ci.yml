@@ -98,6 +98,19 @@ jobs:
     - name: Compile (warnings as errors)
       run: MIX_ENV=dev mix compile --warnings-as-errors
 
+    # lib/apify_client/{api,schemas} must match what `mix apify.gen` produces
+    # from the committed openapi/apify.json (offline, no download).
+    - name: Check generated code is up to date
+      run: |
+        MIX_ENV=dev mix apify.gen
+        changes=$(git status --porcelain -- lib/apify_client/api lib/apify_client/schemas)
+        if [ -n "$changes" ]; then
+          echo "$changes"
+          git diff -- lib/apify_client/api lib/apify_client/schemas | head -200
+          echo "::error::Generated code is out of date. Run 'mix apify.gen' and commit the result."
+          exit 1
+        fi
+
     - name: Run Credo
       run: MIX_ENV=dev mix credo --strict
 

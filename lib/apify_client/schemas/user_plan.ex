@@ -1,0 +1,173 @@
+defmodule ApifyClient.Schemas.UserPlan do
+  @moduledoc """
+  Provides struct and type for a Schemas.UserPlan
+  """
+
+  @type t :: %__MODULE__{
+          api_rate_limit_boosts: integer | nil,
+          available_add_ons: [String.t()] | nil,
+          available_proxy_groups: map,
+          data_retention_days: integer | nil,
+          description: String.t() | nil,
+          enabled_platform_features: [String.t()] | nil,
+          force_billing_interval: String.t() | nil,
+          id: String.t() | nil,
+          is_enabled: boolean | nil,
+          is_paying_customer: boolean | nil,
+          legacy_plan_id: String.t() | nil,
+          max_actor_count: integer | nil,
+          max_actor_memory_gbytes: number | nil,
+          max_actor_task_count: integer | nil,
+          max_concurrent_actor_runs: integer | nil,
+          max_monthly_actor_compute_units: number | nil,
+          max_monthly_external_data_transfer_gbytes: number | nil,
+          max_monthly_proxy_serps: integer | nil,
+          max_monthly_residential_proxy_gbytes: number | nil,
+          max_monthly_unblocker_units: integer | nil,
+          max_monthly_usage_usd: number | nil,
+          max_public_actor_task_count: integer | nil,
+          max_public_actor_task_count_per_actor: integer | nil,
+          max_schedule_count: integer | nil,
+          monitoring_level: String.t() | nil,
+          monthly_base_price_usd: number | nil,
+          monthly_usage_credits_usd: number | nil,
+          overage_threshold_usd: number | nil,
+          personalized_support: String.t() | nil,
+          plan_pricing: map | nil,
+          plan_tags: [String.t()] | nil,
+          plan_version: number | nil,
+          support_level: String.t() | nil,
+          team_account_seat_count: integer | nil,
+          tier: String.t() | nil,
+          usage_discount_percent: number | nil
+        }
+
+  defstruct [
+    :api_rate_limit_boosts,
+    :available_add_ons,
+    :available_proxy_groups,
+    :data_retention_days,
+    :description,
+    :enabled_platform_features,
+    :force_billing_interval,
+    :id,
+    :is_enabled,
+    :is_paying_customer,
+    :legacy_plan_id,
+    :max_actor_count,
+    :max_actor_memory_gbytes,
+    :max_actor_task_count,
+    :max_concurrent_actor_runs,
+    :max_monthly_actor_compute_units,
+    :max_monthly_external_data_transfer_gbytes,
+    :max_monthly_proxy_serps,
+    :max_monthly_residential_proxy_gbytes,
+    :max_monthly_unblocker_units,
+    :max_monthly_usage_usd,
+    :max_public_actor_task_count,
+    :max_public_actor_task_count_per_actor,
+    :max_schedule_count,
+    :monitoring_level,
+    :monthly_base_price_usd,
+    :monthly_usage_credits_usd,
+    :overage_threshold_usd,
+    :personalized_support,
+    :plan_pricing,
+    :plan_tags,
+    :plan_version,
+    :support_level,
+    :team_account_seat_count,
+    :tier,
+    :usage_discount_percent
+  ]
+
+  @doc false
+  @spec __fields__(atom) :: keyword
+  def __fields__(type \\ :t)
+
+  def __fields__(:t) do
+    [
+      api_rate_limit_boosts: :integer,
+      available_add_ons: [:string],
+      available_proxy_groups: :map,
+      data_retention_days: :integer,
+      description: :string,
+      enabled_platform_features: [:string],
+      force_billing_interval: :string,
+      id: :string,
+      is_enabled: :boolean,
+      is_paying_customer: :boolean,
+      legacy_plan_id: :string,
+      max_actor_count: :integer,
+      max_actor_memory_gbytes: :number,
+      max_actor_task_count: :integer,
+      max_concurrent_actor_runs: :integer,
+      max_monthly_actor_compute_units: :number,
+      max_monthly_external_data_transfer_gbytes: :number,
+      max_monthly_proxy_serps: :integer,
+      max_monthly_residential_proxy_gbytes: :number,
+      max_monthly_unblocker_units: :integer,
+      max_monthly_usage_usd: :number,
+      max_public_actor_task_count: :integer,
+      max_public_actor_task_count_per_actor: :integer,
+      max_schedule_count: :integer,
+      monitoring_level: {:enum, ["STANDARD", nil]},
+      monthly_base_price_usd: :number,
+      monthly_usage_credits_usd: :number,
+      overage_threshold_usd: :number,
+      personalized_support: {:union, [:string, :null]},
+      plan_pricing: :map,
+      plan_tags: [:string],
+      plan_version: :number,
+      support_level: :string,
+      team_account_seat_count: :integer,
+      tier: :string,
+      usage_discount_percent: :number
+    ]
+  end
+
+  @doc false
+  @spec __json_names__(atom) :: keyword(String.t())
+  def __json_names__(type \\ :t)
+
+  def __json_names__(:t) do
+    [
+      api_rate_limit_boosts: "apiRateLimitBoosts",
+      available_add_ons: "availableAddOns",
+      available_proxy_groups: "availableProxyGroups",
+      data_retention_days: "dataRetentionDays",
+      description: "description",
+      enabled_platform_features: "enabledPlatformFeatures",
+      force_billing_interval: "forceBillingInterval",
+      id: "id",
+      is_enabled: "isEnabled",
+      is_paying_customer: "isPayingCustomer",
+      legacy_plan_id: "legacyPlanId",
+      max_actor_count: "maxActorCount",
+      max_actor_memory_gbytes: "maxActorMemoryGbytes",
+      max_actor_task_count: "maxActorTaskCount",
+      max_concurrent_actor_runs: "maxConcurrentActorRuns",
+      max_monthly_actor_compute_units: "maxMonthlyActorComputeUnits",
+      max_monthly_external_data_transfer_gbytes: "maxMonthlyExternalDataTransferGbytes",
+      max_monthly_proxy_serps: "maxMonthlyProxySerps",
+      max_monthly_residential_proxy_gbytes: "maxMonthlyResidentialProxyGbytes",
+      max_monthly_unblocker_units: "maxMonthlyUnblockerUnits",
+      max_monthly_usage_usd: "maxMonthlyUsageUsd",
+      max_public_actor_task_count: "maxPublicActorTaskCount",
+      max_public_actor_task_count_per_actor: "maxPublicActorTaskCountPerActor",
+      max_schedule_count: "maxScheduleCount",
+      monitoring_level: "monitoringLevel",
+      monthly_base_price_usd: "monthlyBasePriceUsd",
+      monthly_usage_credits_usd: "monthlyUsageCreditsUsd",
+      overage_threshold_usd: "overageThresholdUsd",
+      personalized_support: "personalizedSupport",
+      plan_pricing: "planPricing",
+      plan_tags: "planTags",
+      plan_version: "planVersion",
+      support_level: "supportLevel",
+      team_account_seat_count: "teamAccountSeatCount",
+      tier: "tier",
+      usage_discount_percent: "usageDiscountPercent"
+    ]
+  end
+end
