@@ -34,10 +34,10 @@ defmodule ApifyClient.ConfigTest do
     assert config.json_library == ApifyClient.JSON.Native
   end
 
-  test "options win over APIFY_TOKEN" do
+  test "never reads the token from APIFY_TOKEN" do
     System.put_env("APIFY_TOKEN", "from-os")
 
-    assert Config.new().token == "from-os"
+    assert Config.new().token == nil
     assert Config.new(token: "from-opts").token == "from-opts"
   end
 

@@ -71,7 +71,10 @@ defmodule ApifyClient.Config do
 
   ## Options
 
-    * `:token` - Apify API token (default: the `APIFY_TOKEN` environment variable)
+    * `:token` - Apify API token. Without one, requests are sent unauthenticated,
+      which works only for public endpoints (the Store, public Actors). The
+      token is never read from the environment; pass
+      `token: System.fetch_env!("APIFY_TOKEN")` to use the environment variable.
     * `:base_url` - base URL of the API (default: `"https://api.apify.com"`)
     * `:public_base_url` - public base URL of the API (default: `:base_url`)
     * `:max_retries` - retries for rate limits, server and network errors (default: 8)
@@ -88,7 +91,7 @@ defmodule ApifyClient.Config do
     public_base_url = opts[:public_base_url] || base_url
 
     %__MODULE__{
-      token: opts[:token] || System.get_env("APIFY_TOKEN"),
+      token: opts[:token],
       base_url: normalize_base_url(base_url),
       public_base_url: normalize_base_url(public_base_url),
       max_retries: opts[:max_retries] || @default_max_retries,

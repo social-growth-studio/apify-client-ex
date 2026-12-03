@@ -6,7 +6,8 @@ defmodule ApifyClient do
 
   Every call takes its connection settings as options: a prebuilt
   `config: %ApifyClient.Config{}` or individual ones such as `token: "..."`.
-  Without a token, the `APIFY_TOKEN` environment variable is used.
+  Without a token, requests are sent unauthenticated, which works only for
+  public endpoints. Nothing is read from the environment.
 
   The client doesn't read the application environment for these; build the
   configuration from your own:

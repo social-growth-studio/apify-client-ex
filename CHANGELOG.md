@@ -14,9 +14,11 @@ old resource API is gone; see the README for the new one.
 
 - Removed `ApifyClient.new`, the `%ApifyClient{}` struct, `ApifyClient.Resources.*`,
   `ApifyClient.Base.*`, `ApifyClient.HTTPClient` and `ApifyClient.Pagination`.
-  Calls take their settings as options (`config: %ApifyClient.Config{}`, `token:`, ...);
-  the token defaults to `APIFY_TOKEN`. Connection settings are not read from the
-  application environment.
+  Calls take their settings as options (`config: %ApifyClient.Config{}`, `token:`, ...).
+  Connection settings are not read from the application environment, and the token
+  is no longer read from the `APIFY_TOKEN` environment variable: pass it explicitly
+  (`token: System.fetch_env!("APIFY_TOKEN")`). Without a token, requests are sent
+  unauthenticated.
 - Responses are structs from `ApifyClient.Schemas` with snake_case fields
   (`run.default_dataset_id` instead of `run["defaultDatasetId"]`), timestamps as
   `DateTime`, and the `{"data": ...}` envelope removed.

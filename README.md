@@ -38,7 +38,7 @@ if ApifyClient.Runs.succeeded?(run) do
 end
 ```
 
-Without `config:` (or `token:`), the token is read from the `APIFY_TOKEN` environment variable.
+Without a token (`config:` or `token:`), requests are sent unauthenticated, which works only for public endpoints such as the Store. The client never reads the token from the environment; pass it explicitly, for example `token: System.fetch_env!("APIFY_TOKEN")`.
 
 `run` is an `%ApifyClient.Schemas.Run{}` struct with snake_case fields (`run.status`, `run.started_at` as a `DateTime`, ...).
 
@@ -77,7 +77,7 @@ Every call takes its connection settings as options: a `%ApifyClient.Config{}` a
 
 ```elixir
 config = ApifyClient.Config.new(
-  token: "apify_api_...",                 # default: the APIFY_TOKEN environment variable
+  token: "apify_api_...",                 # default: none (unauthenticated requests)
   base_url: "https://api.apify.com",      # default
   timeout_ms: 360_000,                    # receive timeout per request (default)
   max_retries: 8,                         # default

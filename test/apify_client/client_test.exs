@@ -50,6 +50,29 @@ defmodule ApifyClient.ClientTest do
       assert header(conn, "user-agent") =~ ~r"^ApifyClient/\S+ \(Elixir/"
     end
 
+    test "sends no authorization header without a token, even with APIFY_TOKEN set" do
+      test_pid = self()
+
+      stub(fn conn ->
+        send(test_pid, {:authorization, header(conn, "authorization")})
+        json(conn, 200, %{"data" => @run})
+      end)
+
+      # The token is never read from the environment, so setting it here can't
+      # affect other (async) tests; restore it anyway.
+      original = System.get_env("APIFY_TOKEN")
+      System.put_env("APIFY_TOKEN", "from-env")
+
+      on_exit(fn ->
+        if original,
+          do: System.put_env("APIFY_TOKEN", original),
+          else: System.delete_env("APIFY_TOKEN")
+      end)
+
+      assert {:ok, _run} = Runs.get("run-1", Keyword.delete(opts(), :token))
+      assert_received {:authorization, nil}
+    end
+
     test "uses the fields of :config, overridden by options" do
       test_pid = self()
 

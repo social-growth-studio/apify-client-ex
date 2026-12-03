@@ -15,8 +15,8 @@ defmodule ApifyClient.Client do
       its fields.
     * `:token`, `:base_url`, `:timeout_ms`, `:max_retries`,
       `:min_delay_between_retries_ms`, `:user_agent_suffix`, `:json_library` -
-      see `ApifyClient.Config.new/1`. Without `:config` or `:token`, the token is
-      read from the `APIFY_TOKEN` environment variable.
+      see `ApifyClient.Config.new/1`. Without a token, requests are sent
+      unauthenticated (public endpoints only).
     * `:content_type` - content type of the request body (see "Request bodies")
     * `:req_options` - extra `Req` options for this request. They are merged
       over `config :apify_client, :req_options`, which tests can use to route
