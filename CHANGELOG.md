@@ -14,8 +14,9 @@ old resource API is gone; see the README for the new one.
 
 - Removed `ApifyClient.new`, the `%ApifyClient{}` struct, `ApifyClient.Resources.*`,
   `ApifyClient.Base.*`, `ApifyClient.HTTPClient` and `ApifyClient.Pagination`.
-  Calls take their settings as options (`token:`, `config: %ApifyClient.Config{}`, ...)
-  with defaults from `config :apify_client, ...` and `APIFY_TOKEN`.
+  Calls take their settings as options (`config: %ApifyClient.Config{}`, `token:`, ...);
+  the token defaults to `APIFY_TOKEN`. Connection settings are not read from the
+  application environment.
 - Responses are structs from `ApifyClient.Schemas` with snake_case fields
   (`run.default_dataset_id` instead of `run["defaultDatasetId"]`), timestamps as
   `DateTime`, and the `{"data": ...}` envelope removed.
@@ -46,7 +47,6 @@ old resource API is gone; see the README for the new one.
 - Retries for rate limits, server errors and network errors, with randomized
   exponential backoff. `max_retries` and `min_delay_between_retries_ms` were
   accepted before but never used.
-- Config options can be set in the application environment.
 - `ApifyClient.JSON` behaviour with `ApifyClient.JSON.Native` and `ApifyClient.JSON.Jason`
   adapters, configurable globally (`config :apify_client, :json_library, ...`) or per
   call (`json_library: ...`).

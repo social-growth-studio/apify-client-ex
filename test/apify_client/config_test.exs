@@ -34,16 +34,23 @@ defmodule ApifyClient.ConfigTest do
     assert config.json_library == ApifyClient.JSON.Native
   end
 
-  test "options win over the application environment, which wins over APIFY_TOKEN" do
+  test "options win over APIFY_TOKEN" do
     System.put_env("APIFY_TOKEN", "from-os")
-    assert Config.new().token == "from-os"
 
+    assert Config.new().token == "from-os"
+    assert Config.new(token: "from-opts").token == "from-opts"
+  end
+
+  test "ignores connection settings in the application environment" do
     Application.put_env(:apify_client, :token, "from-app")
     Application.put_env(:apify_client, :max_retries, 2)
-    assert %Config{token: "from-app", max_retries: 2} = Config.new()
 
-    assert %Config{token: "from-opts", max_retries: 2} = Config.new(token: "from-opts")
-    assert %Config{token: "from-app"} = Config.new(token: nil)
+    assert %Config{token: nil, max_retries: 8} = Config.new()
+  end
+
+  test "reads the JSON library from the application environment" do
+    Application.put_env(:apify_client, :json_library, ApifyClient.JSON.Jason)
+    assert Config.new().json_library == ApifyClient.JSON.Jason
   end
 
   test "normalizes base URLs" do

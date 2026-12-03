@@ -21,26 +21,24 @@ end
 
 ## Quick start
 
-[Sign up for a free Apify account](https://console.apify.com/sign-up), get your API token from the [Apify Console](https://console.apify.com/settings/integrations) and configure it:
+[Sign up for a free Apify account](https://console.apify.com/sign-up) and get your API token from the [Apify Console](https://console.apify.com/settings/integrations). Then run an Actor and read its results:
 
 ```elixir
-# config/runtime.exs
-config :apify_client, token: System.fetch_env!("APIFY_TOKEN")
-```
+config = ApifyClient.Config.new(token: "apify_api_...")
 
-Run an Actor and read its results:
-
-```elixir
 {:ok, run} =
-  ApifyClient.Actors.call("apify/web-scraper", %{
-    "startUrls" => [%{"url" => "https://example.com"}],
-    "maxPagesPerCrawl" => 10
-  })
+  ApifyClient.Actors.call(
+    "apify/web-scraper",
+    %{"startUrls" => [%{"url" => "https://example.com"}], "maxPagesPerCrawl" => 10},
+    config: config
+  )
 
 if ApifyClient.Runs.succeeded?(run) do
-  {:ok, items} = ApifyClient.Datasets.list_items(run.default_dataset_id)
+  {:ok, items} = ApifyClient.Datasets.list_items(run.default_dataset_id, config: config)
 end
 ```
+
+Without `config:` (or `token:`), the token is read from the `APIFY_TOKEN` environment variable.
 
 `run` is an `%ApifyClient.Schemas.Run{}` struct with snake_case fields (`run.status`, `run.started_at` as a `DateTime`, ...).
 
@@ -72,26 +70,36 @@ Query parameters are snake_case options (`max_items: 10` is sent as `maxItems=10
 
 ## Configuration
 
-Every option falls back to the application environment and then to its default:
+Every call takes its connection settings as options: a `%ApifyClient.Config{}` as `config:`, or individual settings, which override the ones in `config:`:
 
 ```elixir
-config :apify_client,
+config = ApifyClient.Config.new(
   token: "apify_api_...",                 # default: the APIFY_TOKEN environment variable
   base_url: "https://api.apify.com",      # default
   timeout_ms: 360_000,                    # receive timeout per request (default)
   max_retries: 8,                         # default
   min_delay_between_retries_ms: 500,      # default
   json_library: ApifyClient.JSON.Native   # default
+)
+
+ApifyClient.Actors.start("apify/web-scraper", input, config: config, max_retries: 2)
 ```
 
-Any call can override them, for example to use another account:
+Following the [Elixir library guidelines](https://hexdocs.pm/elixir/design-anti-patterns.html#using-application-configuration-for-libraries), the client does not read these settings from the application environment. Keep them in your own application's configuration and build the `Config` there:
 
 ```elixir
-ApifyClient.Actors.start("apify/web-scraper", input, token: other_token)
+# config/runtime.exs
+config :my_app, :apify_token, System.fetch_env!("APIFY_TOKEN")
 
-config = ApifyClient.Config.new(token: other_token, max_retries: 2)
-ApifyClient.API.Datasets.list(config: config)
+# lib/my_app/apify.ex
+defmodule MyApp.Apify do
+  def config, do: ApifyClient.Config.new(token: Application.fetch_env!(:my_app, :apify_token))
+end
+
+ApifyClient.Runs.get(run_id, config: MyApp.Apify.config())
 ```
+
+The application environment is only used to swap components: the JSON library (`config :apify_client, :json_library, ...`) and, in tests, a `Req.Test` plug (`config :apify_client, :req_options, ...`).
 
 Rate limits (429), server errors (5xx) and network errors are retried with randomized exponential backoff, as the Apify API documentation recommends.
 
@@ -159,10 +167,10 @@ Route the client to a [`Req.Test`](https://hexdocs.pm/req/Req.Test.html) stub:
 
 ```elixir
 # config/test.exs
-config :apify_client, req_options: [plug: {Req.Test, MyApp.Apify}]
+config :apify_client, req_options: [plug: {Req.Test, MyApp.ApifyStub}]
 
 # in a test
-Req.Test.stub(MyApp.Apify, fn conn ->
+Req.Test.stub(MyApp.ApifyStub, fn conn ->
   Req.Test.json(conn, %{"data" => %{"id" => "run-1", "status" => "SUCCEEDED"}})
 end)
 ```

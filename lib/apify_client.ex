@@ -4,14 +4,23 @@ defmodule ApifyClient do
 
   ## Setup
 
-  Configure the token once:
+  Every call takes its connection settings as options: a prebuilt
+  `config: %ApifyClient.Config{}` or individual ones such as `token: "..."`.
+  Without a token, the `APIFY_TOKEN` environment variable is used.
 
-      # config/runtime.exs
-      config :apify_client, token: System.fetch_env!("APIFY_TOKEN")
+  The client doesn't read the application environment for these; build the
+  configuration from your own:
 
-  or pass it to any call (`token: "..."`), or set the `APIFY_TOKEN` environment
-  variable. See `ApifyClient.Config` for the other settings and
-  `ApifyClient.Client` for the options every call accepts.
+      defmodule MyApp.Apify do
+        def config do
+          ApifyClient.Config.new(token: Application.fetch_env!(:my_app, :apify_token))
+        end
+      end
+
+      ApifyClient.Runs.get(run_id, config: MyApp.Apify.config())
+
+  See `ApifyClient.Config` for the settings and `ApifyClient.Client` for the
+  options every call accepts.
 
   ## Usage
 
