@@ -4,8 +4,6 @@ defmodule ApifyClient.HTTPClient do
   Uses Req library with retry logic and proper error handling.
   """
 
-  require Logger
-
   alias ApifyClient.{Config, Error, Telemetry}
 
   @type t :: %__MODULE__{

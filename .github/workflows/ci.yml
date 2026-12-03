@@ -16,12 +16,14 @@ jobs:
 
     strategy:
       matrix:
-        elixir: ['1.17.3', '1.18.4']
-        otp: ['26.0', '27.0']
-        exclude:
-          # OTP 27 requires Elixir 1.17+
-          - elixir: '1.17.3'
-            otp: '27.0'
+        include:
+          # Oldest supported: Elixir 1.18 is the first release with the built-in JSON module.
+          - elixir: '1.18'
+            otp: '27'
+          - elixir: '1.19'
+            otp: '28'
+          - elixir: '1.20'
+            otp: '29'
 
     steps:
     - name: Checkout code
@@ -46,6 +48,9 @@ jobs:
     - name: Install dependencies
       run: mix deps.get
 
+    - name: Compile (warnings as errors)
+      run: mix compile --warnings-as-errors
+
     - name: Check formatting
       run: mix format --check-formatted
 
@@ -54,7 +59,7 @@ jobs:
 
     - name: Generate coverage report
       run: mix coveralls.github
-      if: matrix.elixir == '1.18.4' && matrix.otp == '27.0'
+      if: matrix.elixir == '1.20' && matrix.otp == '29'
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -64,8 +69,8 @@ jobs:
 
     strategy:
       matrix:
-        elixir: ['1.18.4']
-        otp: ['27.0']
+        elixir: ['1.20']
+        otp: ['29']
 
     steps:
     - name: Checkout code

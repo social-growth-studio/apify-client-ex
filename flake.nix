@@ -27,11 +27,11 @@
         (
           final: prev:
           let
-            beamPkgs = final.beam.packagesWith final.beam.interpreters.erlang_27;
+            beamPkgs = prev.beam29Packages.overrideScope (_final: prevBeam: { elixir = prevBeam.elixir_1_20; });
           in
           {
             beamPackages = beamPkgs;
-            elixir = beamPkgs.elixir_1_18;
+            elixir = beamPkgs.elixir;
             hex = beamPkgs.hex;
           }
         )
@@ -58,7 +58,7 @@
       checks = forAllSystems (
         { pkgs }:
         {
-          pre-commit-check = inputs.pre-commit-hooks.lib.${pkgs.system}.run {
+          pre-commit-check = inputs.pre-commit-hooks.lib.${pkgs.stdenv.hostPlatform.system}.run {
             src = ./.;
             hooks = {
               credo.enable = true;
@@ -68,7 +68,7 @@
               # mix-test.package = pkgs.elixir;
               treefmt = {
                 enable = true;
-                package = treefmtEval.${pkgs.system}.config.build.wrapper;
+                package = treefmtEval.${pkgs.stdenv.hostPlatform.system}.config.build.wrapper;
               };
             };
           };
@@ -79,21 +79,12 @@
         {
           default =
             let
-              opts =
-                with pkgs;
-                lib.optional stdenv.isLinux inotify-tools
-                ++ lib.optionals stdenv.isDarwin (
-                  with darwin.apple_sdk.frameworks;
-                  [
-                    CoreServices
-                    Foundation
-                  ]
-                );
-              pre-commit-shell = self.checks.${pkgs.system}.pre-commit-check.shellHook;
+              opts = pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.inotify-tools;
+              pre-commit-shell = self.checks.${pkgs.stdenv.hostPlatform.system}.pre-commit-check.shellHook;
             in
             pkgs.mkShell {
-              buildInputs = self.checks.${pkgs.system}.pre-commit-check.enabledPackages;
-              # inputsFrom = [ self.packages.${pkgs.system}.default ];
+              buildInputs = self.checks.${pkgs.stdenv.hostPlatform.system}.pre-commit-check.enabledPackages;
+              # inputsFrom = [ self.packages.${pkgs.stdenv.hostPlatform.system}.default ];
               packages = [
                 pkgs.elixir
                 pkgs.beamPackages.elixir-ls
@@ -116,7 +107,9 @@
             };
         }
       );
-      formatter = forAllSystems ({ pkgs }: treefmtEval.${pkgs.system}.config.build.wrapper);
+      formatter = forAllSystems (
+        { pkgs }: treefmtEval.${pkgs.stdenv.hostPlatform.system}.config.build.wrapper
+      );
     };
 
 }

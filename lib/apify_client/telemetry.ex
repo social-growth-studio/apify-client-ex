@@ -52,7 +52,7 @@ defmodule ApifyClient.Telemetry do
         }
 
   @type lifecycle :: %{
-          completion: reference(),
+          completion: :atomics.atomics_ref(),
           metadata: request_metadata(),
           start_time: integer()
         }
