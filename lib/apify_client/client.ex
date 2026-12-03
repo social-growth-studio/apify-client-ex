@@ -61,17 +61,6 @@ defmodule ApifyClient.Client do
   alias ApifyClient.Error
   alias ApifyClient.Telemetry
 
-  @config_keys [
-    :token,
-    :base_url,
-    :public_base_url,
-    :max_retries,
-    :min_delay_between_retries_ms,
-    :timeout_ms,
-    :user_agent_suffix,
-    :json_library
-  ]
-
   @user_agent "ApifyClient/#{Mix.Project.config()[:version]} (Elixir/#{System.version()})"
 
   @typedoc "The request description every generated operation passes to `request/1`."
@@ -120,12 +109,75 @@ defmodule ApifyClient.Client do
     end
   end
 
+  @doc """
+  Performs `operation` and returns the response body as a stream of chunks.
+
+  The request is made right away: errors (including the status of the response)
+  come back as `{:error, %ApifyClient.Error{}}`. The chunks arrive in the
+  caller's mailbox, so the stream must be consumed by the process that called
+  this function. Telemetry completes once the response headers arrive.
+  """
+  @spec stream(operation) :: {:ok, Enumerable.t()} | {:error, Error.t()}
+  def stream(%{method: method, url: url, opts: opts} = operation) do
+    config = config(opts)
+    lifecycle = Telemetry.start(method, url)
+
+    try do
+      operation
+      |> build_request(config)
+      |> Req.merge(into: :self)
+      |> Req.request()
+      |> handle_stream_response(lifecycle, config)
+    rescue
+      exception ->
+        Telemetry.exception(lifecycle, exception)
+        reraise exception, __STACKTRACE__
+    catch
+      kind, reason ->
+        Telemetry.exception(lifecycle, {kind, reason})
+        :erlang.raise(kind, reason, __STACKTRACE__)
+    end
+  end
+
+  defp handle_stream_response(result, lifecycle, config) do
+    case result do
+      {:ok, %Req.Response{status: status, body: body}} when status in 200..299 ->
+        Telemetry.stop(lifecycle, status)
+        {:ok, body}
+
+      {:ok, %Req.Response{body: body} = response} ->
+        body = if is_binary(body), do: body, else: Enum.join(body)
+        error = api_error(%{response | body: body}, config)
+        Telemetry.exception(lifecycle, error)
+        {:error, error}
+
+      {:error, exception} ->
+        error = transport_error(exception)
+        Telemetry.exception(lifecycle, error)
+        {:error, error}
+    end
+  end
+
+  @doc """
+  The options in `opts` that configure the connection (`:config`, the
+  `ApifyClient.Config` keys, `:req_options` and a replacement `:client`
+  module), for passing them on to another call.
+  """
+  @spec connection_opts(keyword) :: keyword
+  def connection_opts(opts),
+    do: Keyword.take(opts, [:client, :config, :req_options | Config.keys()])
+
   #
   # Request
   #
 
-  defp config(opts) do
-    overrides = Keyword.take(opts, @config_keys)
+  @doc """
+  The `ApifyClient.Config` for `opts`: `:config` (or `ApifyClient.Config.new/1`
+  defaults) with the config options in `opts` applied on top.
+  """
+  @spec config(keyword) :: Config.t()
+  def config(opts) do
+    overrides = Keyword.take(opts, Config.keys())
 
     case Keyword.get(opts, :config) do
       %Config{} = config ->
@@ -168,6 +220,10 @@ defmodule ApifyClient.Client do
     headers = [{"user-agent", user_agent}]
     if token, do: [{"authorization", "Bearer #{token}"} | headers], else: headers
   end
+
+  # `nil` means no body, e.g. starting an Actor without input (it then uses its
+  # default input).
+  defp put_body(request, %{body: nil}, _config), do: request
 
   defp put_body(request, %{body: body} = operation, config) do
     {content_type, body} =
@@ -216,7 +272,7 @@ defmodule ApifyClient.Client do
         :ok
 
       body in ["", nil] ->
-        {:ok, nil}
+        {:ok, empty_value(type)}
 
       json?(response) ->
         case config.json_library.decode(body) do
@@ -228,6 +284,11 @@ defmodule ApifyClient.Client do
         {:ok, body}
     end
   end
+
+  # An empty body is "" where text was declared (an empty log), nil otherwise.
+  defp empty_value(:string), do: ""
+  defp empty_value({:string, _format}), do: ""
+  defp empty_value(_type), do: nil
 
   defp response_type(operation, status) do
     responses = Map.get(operation, :response, [])

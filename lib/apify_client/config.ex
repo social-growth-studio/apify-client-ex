@@ -1,6 +1,10 @@
 defmodule ApifyClient.Config do
   @moduledoc """
   Configuration for the Apify API client.
+
+  Every API function accepts the options of `new/1` directly (`token: ...`), or a
+  prebuilt configuration as `config: %ApifyClient.Config{}`. See
+  `ApifyClient.Client` for how they are combined.
   """
 
   @type t :: %__MODULE__{
@@ -38,23 +42,46 @@ defmodule ApifyClient.Config do
   @default_max_retries 8
   @default_min_delay_between_retries_ms 500
 
+  @config_keys [
+    :token,
+    :base_url,
+    :public_base_url,
+    :max_retries,
+    :min_delay_between_retries_ms,
+    :timeout_ms,
+    :user_agent_suffix,
+    :json_library
+  ]
+
   @doc """
-  Creates a new configuration struct.
+  Creates a configuration.
+
+  Every option falls back to the application environment and then to its
+  default, so an application can configure the client once:
+
+      config :apify_client, token: System.fetch_env!("APIFY_TOKEN"), max_retries: 4
 
   ## Options
 
-    * `:token` - Your Apify API token (optional, can also be set via APIFY_TOKEN env var)
-    * `:base_url` - Base URL for the API (default: "https://api.apify.com")
-    * `:public_base_url` - Public base URL for the API (default: "https://api.apify.com")
-    * `:max_retries` - Maximum number of retries for failed requests (default: 8)
-    * `:min_delay_between_retries_ms` - Minimum delay between retries in milliseconds (default: 500)
-    * `:timeout_ms` - Request timeout in milliseconds (default: 360_000)
-    * `:user_agent_suffix` - Suffix to append to the User-Agent header
-    * `:json_library` - `ApifyClient.JSON` adapter used to encode and decode JSON
-      (default: `config :apify_client, :json_library`, or `ApifyClient.JSON.Native`)
+    * `:token` - Apify API token (default: `config :apify_client, :token`, then the
+      `APIFY_TOKEN` environment variable)
+    * `:base_url` - base URL of the API (default: `"https://api.apify.com"`)
+    * `:public_base_url` - public base URL of the API (default: `:base_url`)
+    * `:max_retries` - retries for rate limits, server and network errors (default: 8)
+    * `:min_delay_between_retries_ms` - delay before the first retry; doubles with
+      every retry (default: 500)
+    * `:timeout_ms` - receive timeout per request (default: 360_000)
+    * `:user_agent_suffix` - appended to the `User-Agent` header
+    * `:json_library` - `ApifyClient.JSON` adapter (default: `ApifyClient.JSON.Native`)
   """
   @spec new(keyword()) :: t()
   def new(opts \\ []) do
+    opts =
+      :apify_client
+      |> Application.get_all_env()
+      |> Keyword.take(@config_keys)
+      |> Keyword.merge(opts, fn _key, env, opt -> if is_nil(opt), do: env, else: opt end)
+
     base_url = opts[:base_url] || @default_base_url
     public_base_url = opts[:public_base_url] || base_url
 
@@ -70,6 +97,10 @@ defmodule ApifyClient.Config do
       json_library: opts[:json_library] || ApifyClient.JSON.default_adapter()
     }
   end
+
+  @doc false
+  @spec keys() :: [atom()]
+  def keys, do: @config_keys
 
   @doc """
   Returns the versioned base URL for API calls.

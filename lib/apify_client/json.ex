@@ -12,9 +12,9 @@ defmodule ApifyClient.JSON do
 
       config :apify_client, :json_library, ApifyClient.JSON.Jason
 
-  or for a single client:
+  or for a single call:
 
-      ApifyClient.new(token: token, json_library: MyApp.ApifyJSON)
+      ApifyClient.Actors.start("apify/web-scraper", input, json_library: MyApp.ApifyJSON)
 
   ## Built-in adapters
 

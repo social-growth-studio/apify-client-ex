@@ -27,6 +27,7 @@ defmodule ApifyClient.MixProject do
   # `dev/` holds the code generator plugins and the `apify.*` Mix tasks. They
   # depend on the dev-only :oapi_generator and are never shipped.
   defp elixirc_paths(:dev), do: ["lib", "dev"]
+  defp elixirc_paths(:test), do: ["lib", "test/support"]
   defp elixirc_paths(_env), do: ["lib"]
 
   def cli do
@@ -51,7 +52,6 @@ defmodule ApifyClient.MixProject do
     [
       {:req, "~> 0.7"},
       {:telemetry, "~> 1.0"},
-      {:nimble_options, "~> 1.1"},
       {:jason, "~> 1.4", optional: true},
 
       # Dev/test dependencies
@@ -63,8 +63,8 @@ defmodule ApifyClient.MixProject do
       {:dialyxir, "~> 1.4", only: [:dev], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:excoveralls, "~> 0.18", only: :test},
-      {:bypass, "~> 2.1", only: :test},
-      {:reqord, "~> 0.3", only: :test}
+      # Req.Test stubs
+      {:plug, "~> 1.15", only: :test}
     ]
   end
 
@@ -92,35 +92,21 @@ defmodule ApifyClient.MixProject do
       source_ref: "v#{@version}",
       extras: ["README.md", "CHANGELOG.md"],
       groups_for_modules: [
-        Core: [
-          ApifyClient,
+        Usage: [
+          ApifyClient.Actors,
+          ApifyClient.Runs,
+          ApifyClient.Datasets,
+          ApifyClient.KeyValueStores,
+          ApifyClient.Logs
+        ],
+        Configuration: [
           ApifyClient.Client,
           ApifyClient.Config,
-          ApifyClient.HTTPClient
-        ],
-        JSON: [
+          ApifyClient.Error,
           ApifyClient.JSON,
           ApifyClient.JSON.Native,
-          ApifyClient.JSON.Jason
-        ],
-        Resources: [
-          ApifyClient.Actor,
-          ApifyClient.Dataset,
-          ApifyClient.KeyValueStore,
-          ApifyClient.RequestQueue,
-          ApifyClient.Run,
-          ApifyClient.Build,
-          ApifyClient.Task,
-          ApifyClient.Schedule,
-          ApifyClient.Webhook,
-          ApifyClient.User
-        ],
-        Base: [
-          ApifyClient.ResourceClient,
-          ApifyClient.ResourceCollectionClient
-        ],
-        Errors: [
-          ApifyClient.Error
+          ApifyClient.JSON.Jason,
+          ApifyClient.Telemetry
         ],
         "Generated API": ~r/^ApifyClient\.API\./,
         "Generated Schemas": ~r/^ApifyClient\.Schemas\./

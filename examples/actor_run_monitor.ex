@@ -37,7 +37,7 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
   use GenServer
   require Logger
 
-  alias ApifyClient.Resources.{Actor, Run, Dataset}
+  alias ApifyClient.{Actors, Datasets, Runs}
 
   # Poll every 2 seconds
   @poll_interval 2_000
@@ -45,11 +45,10 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
   @max_poll_attempts 300
 
   defstruct [
-    :client,
+    :opts,
     :actor_id,
     :run_id,
-    :run_client,
-    :dataset_client,
+    :dataset_id,
     :status,
     :started_at,
     :finished_at,
@@ -132,10 +131,8 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
     if is_nil(token) do
       {:stop, {:error, :no_token}}
     else
-      client = ApifyClient.new(token: token)
-
       state = %__MODULE__{
-        client: client,
+        opts: [token: token],
         actor_id: actor_id,
         poll_attempts: 0,
         status: :initializing,
@@ -189,8 +186,8 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
 
   @impl true
   def handle_call(:get_current_dataset_items, _from, state) do
-    if state.dataset_client do
-      case Dataset.list_items(state.dataset_client) do
+    if state.dataset_id do
+      case Datasets.list_items(state.dataset_id, state.opts) do
         {:ok, items} ->
           {:reply, {:ok, items}, %{state | dataset_items: items}}
 
@@ -205,8 +202,8 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
   @impl true
   def handle_call(:abort, _from, state) do
     result =
-      if state.run_client do
-        Run.abort(state.run_client)
+      if state.run_id do
+        Runs.abort(state.run_id, state.opts)
       else
         {:error, :no_run}
       end
@@ -218,28 +215,16 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
   def handle_info({:start_actor, input}, state) do
     Logger.info("Starting actor #{state.actor_id}")
 
-    actor_client = Actor.new(state.client, state.actor_id)
-
-    case Actor.call(actor_client, input, %{}) do
-      {:ok, run_info} ->
-        run_id = run_info["id"]
-        run_client = ApifyClient.run(state.client, run_id)
-
-        # Create dataset client if available
-        dataset_client =
-          if run_info["defaultDatasetId"] do
-            ApifyClient.dataset(state.client, run_info["defaultDatasetId"])
-          else
-            nil
-          end
+    case Actors.start(state.actor_id, input, state.opts) do
+      {:ok, run} ->
+        run_id = run.id
 
         Logger.info("Actor started with run ID: #{run_id}")
 
         new_state = %{
           state
           | run_id: run_id,
-            run_client: run_client,
-            dataset_client: dataset_client,
+            dataset_id: run.default_dataset_id,
             status: :running,
             started_at: DateTime.utc_now()
         }
@@ -276,9 +261,9 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
 
   @impl true
   def handle_info(:poll_status, state) do
-    case Run.get(state.run_client) do
+    case Runs.get(state.run_id, state.opts) do
       {:ok, run_info} ->
-        status = run_status_to_atom(run_info["status"])
+        status = run_status_to_atom(run_info.status)
 
         new_state = %{
           state
@@ -303,8 +288,8 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
           status when status in [:running, :ready] ->
             # Fetch current dataset items and notify if new items found
             updated_state =
-              if new_state.dataset_client do
-                case Dataset.list_items(new_state.dataset_client) do
+              if new_state.dataset_id do
+                case Datasets.list_items(new_state.dataset_id, new_state.opts) do
                   {:ok, items} ->
                     if items != new_state.dataset_items and length(items) > 0 do
                       notify_subscribers(
@@ -333,7 +318,7 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
 
           _ ->
             # Unknown status, continue polling but log it
-            Logger.warning("Unknown run status: #{run_info["status"]}")
+            Logger.warning("Unknown run status: #{run_info.status}")
             Process.send_after(self(), :poll_status, @poll_interval)
             {:noreply, new_state}
         end
@@ -371,8 +356,8 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
     finished_state = %{state | finished_at: DateTime.utc_now()}
 
     # Fetch final dataset items if available
-    if state.dataset_client do
-      case Dataset.list_items(state.dataset_client) do
+    if state.dataset_id do
+      case Datasets.list_items(state.dataset_id, state.opts) do
         {:ok, items} ->
           final_state = %{finished_state | dataset_items: items}
           notify_subscribers(final_state, {:actor_run_complete, state.run_id, items})
@@ -396,7 +381,7 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
   end
 
   defp handle_failure(state, run_info) do
-    error = run_info["exitCode"] || run_info["error"] || "Unknown error"
+    error = run_info.status_message || run_info.exit_code || "Unknown error"
 
     final_state = %{state | finished_at: DateTime.utc_now(), error: error}
 
@@ -427,22 +412,15 @@ defmodule ApifyClient.Examples.ActorRunMonitor do
     end
   end
 
-  defp extract_stats(run_info) do
+  defp extract_stats(%{stats: nil}), do: %{}
+
+  defp extract_stats(%{stats: stats}) do
     %{
-      compute_units: run_info["stats"]["computeUnits"],
-      dataset_items: run_info["stats"]["datasetItemCount"],
-      request_retries: run_info["stats"]["requestRetries"],
-      request_failed: run_info["stats"]["requestFailed"],
-      runtime_secs: run_info["stats"]["runTimeSecs"],
-      memory_avg_mb:
-        run_info["stats"]["memAvgBytes"] &&
-          run_info["stats"]["memAvgBytes"] / 1024 / 1024,
-      memory_max_mb:
-        run_info["stats"]["memMaxBytes"] &&
-          run_info["stats"]["memMaxBytes"] / 1024 / 1024
+      compute_units: stats.compute_units,
+      runtime_secs: stats.run_time_secs,
+      memory_avg_mb: stats.mem_avg_bytes && stats.mem_avg_bytes / 1024 / 1024,
+      memory_max_mb: stats.mem_max_bytes && stats.mem_max_bytes / 1024 / 1024
     }
-  rescue
-    _ -> %{}
   end
 
   defp notify_subscribers(state, message) do

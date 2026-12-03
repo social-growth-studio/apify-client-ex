@@ -1,6 +1,18 @@
 defmodule ApifyClient.Error do
   @moduledoc """
-  Error struct for Apify API errors.
+  Error returned (or, from streams, raised) by every Apify API call.
+
+  Functions return `{:error, %ApifyClient.Error{}}`; lazy streams such as
+  `ApifyClient.Datasets.stream_items/2` raise it, since it is an exception.
+
+  For API errors, `details` contains:
+
+    * `:status_code` - the HTTP status
+    * `:error_type` - the API's error type, for example `"record-not-found"`,
+      when the response has one
+    * `:body` - the (decoded) response body
+
+  Network errors have the transport `:reason` in `details`.
   """
 
   @type error_type ::
@@ -25,7 +37,7 @@ defmodule ApifyClient.Error do
         }
 
   @enforce_keys [:type, :message]
-  defstruct [:type, :message, details: %{}]
+  defexception [:type, :message, details: %{}]
 
   @doc """
   Creates a new error struct.
@@ -42,6 +54,7 @@ defmodule ApifyClient.Error do
   @doc """
   Returns a human-readable string representation of the error.
   """
+  @impl Exception
   @spec message(t()) :: String.t()
   def message(%__MODULE__{type: type, message: msg, details: details}) do
     base_message = "[#{type}] #{msg}"

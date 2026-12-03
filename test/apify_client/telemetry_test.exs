@@ -1,7 +1,14 @@
 defmodule ApifyClient.TelemetryTest do
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
-  alias ApifyClient.{Config, HTTPClient}
+  import ApifyClient.Test.Stub, only: [json: 3]
+
+  alias ApifyClient.API
+  alias ApifyClient.API.Datasets.Items
+  alias ApifyClient.Client
+  alias ApifyClient.Logs
+  alias ApifyClient.Telemetry
+  alias ApifyClient.Test.Stub
 
   @events [
     [:apify_client, :request, :start],
@@ -10,54 +17,28 @@ defmodule ApifyClient.TelemetryTest do
   ]
 
   setup do
-    test_pid = self()
-    handler_id = {__MODULE__, System.unique_integer([:positive])}
-    original_req_options = Application.get_env(:apify_client, :req_options)
-
-    Application.put_env(:apify_client, :req_options, [])
-
-    :ok =
-      :telemetry.attach_many(
-        handler_id,
-        @events,
-        &__MODULE__.handle_event/4,
-        test_pid
-      )
-
-    on_exit(fn ->
-      :telemetry.detach(handler_id)
-      Application.put_env(:apify_client, :req_options, original_req_options)
-    end)
-
-    :ok
+    handler_id = {__MODULE__, make_ref()}
+    :ok = :telemetry.attach_many(handler_id, @events, &__MODULE__.handle_event/4, self())
+    on_exit(fn -> :telemetry.detach(handler_id) end)
   end
 
+  # Handlers are global; only forward events emitted by the test's own process.
   def handle_event(event, measurements, metadata, test_pid) do
-    send(test_pid, {:telemetry_event, event, measurements, metadata})
+    if self() == test_pid, do: send(test_pid, {:telemetry_event, event, measurements, metadata})
   end
+
+  defp opts(extra \\ []), do: Stub.opts(__MODULE__, extra)
 
   test "emits bounded lifecycle telemetry for successful requests" do
-    bypass = Bypass.open()
+    Req.Test.stub(__MODULE__, &json(&1, 200, []))
 
-    Bypass.expect(bypass, "GET", "/v2/datasets/private-dataset-id/items", fn conn ->
-      conn
-      |> Plug.Conn.put_resp_content_type("application/json")
-      |> Plug.Conn.resp(200, ~s({"data":[]}))
-    end)
-
-    client = client_for(bypass)
-
-    assert {:ok, []} =
-             HTTPClient.get(
-               client,
-               "http://localhost:#{bypass.port}/v2/datasets/private-dataset-id/items"
-             )
+    assert {:ok, []} = Items.list("private-dataset-id", opts())
 
     assert_receive {:telemetry_event, [:apify_client, :request, :start], start, start_metadata}
     assert start.count == 1
     assert is_integer(start.system_time)
     assert %{method: :get, resource: "datasets", telemetry_ref: telemetry_ref} = start_metadata
-    assert is_reference(telemetry_ref)
+    assert map_size(start_metadata) == 3
 
     assert_receive {:telemetry_event, [:apify_client, :request, :stop], stop, stop_metadata}
     assert stop.count == 1
@@ -70,43 +51,24 @@ defmodule ApifyClient.TelemetryTest do
              status_code: 200,
              telemetry_ref: telemetry_ref
            }
-
-    refute Map.has_key?(start_metadata, :url)
-    refute Map.has_key?(start_metadata, :token)
   end
 
   test "emits error telemetry without API error messages or identifiers" do
-    bypass = Bypass.open()
-
-    Bypass.expect(bypass, "POST", "/v2/acts/private-actor-id/runs", fn conn ->
-      conn
-      |> Plug.Conn.put_resp_content_type("application/json")
-      |> Plug.Conn.resp(429, ~s({"error":{"message":"secret error detail"}}))
-    end)
-
-    client = client_for(bypass)
+    Req.Test.stub(__MODULE__, &json(&1, 429, %{"error" => %{"message" => "secret error detail"}}))
 
     assert {:error, %ApifyClient.Error{type: :rate_limit_error}} =
-             HTTPClient.post(
-               client,
-               "http://localhost:#{bypass.port}/v2/acts/private-actor-id/runs",
-               %{}
-             )
+             API.Actors.Runs.create("private-actor-id", %{}, opts(max_retries: 0))
 
     assert_receive {:telemetry_event, [:apify_client, :request, :start], _start, start_metadata}
+    assert %{method: :post, resource: "actors", telemetry_ref: telemetry_ref} = start_metadata
 
-    assert %{method: :post, resource: "acts", telemetry_ref: telemetry_ref} = start_metadata
-    assert is_reference(telemetry_ref)
-
-    assert_receive {:telemetry_event, [:apify_client, :request, :exception], exception,
-                    exception_metadata}
-
+    assert_receive {:telemetry_event, [:apify_client, :request, :exception], exception, metadata}
     assert exception.count == 1
     assert is_integer(exception.duration)
 
-    assert exception_metadata == %{
+    assert metadata == %{
              method: :post,
-             resource: "acts",
+             resource: "actors",
              outcome: :error,
              error_type: :rate_limit_error,
              status_code: 429,
@@ -114,95 +76,58 @@ defmodule ApifyClient.TelemetryTest do
            }
   end
 
-  test "emits telemetry for a fully consumed stream with the actor-tasks resource" do
-    bypass = Bypass.open()
+  test "completes stream telemetry when the response arrives" do
+    Req.Test.stub(__MODULE__, &Plug.Conn.send_resp(&1, 200, "streamed log"))
 
-    Bypass.expect(bypass, "GET", "/v2/actor-tasks/private-task-id/log", fn conn ->
-      Plug.Conn.resp(conn, 200, "streamed log")
-    end)
+    assert {:ok, stream} = Logs.stream("private-run-id", opts())
 
-    client = client_for(bypass)
+    assert_receive {:telemetry_event, [:apify_client, :request, :start], _start,
+                    %{resource: "logs", telemetry_ref: ref}}
 
-    assert {:ok, stream} =
-             HTTPClient.stream(
-               client,
-               "http://localhost:#{bypass.port}/v2/actor-tasks/private-task-id/log"
-             )
+    assert_receive {:telemetry_event, [:apify_client, :request, :stop], _stop,
+                    %{resource: "logs", outcome: :success, status_code: 200, telemetry_ref: ^ref}}
 
-    assert ["streamed log"] = Enum.to_list(stream)
-
-    assert_receive {:telemetry_event, [:apify_client, :request, :start], _start, start_metadata}
-    assert %{method: :get, resource: "actor-tasks", telemetry_ref: telemetry_ref} = start_metadata
-    assert is_reference(telemetry_ref)
-
-    assert_receive {:telemetry_event, [:apify_client, :request, :stop], stop, stop_metadata}
-    assert stop.count == 1
-    assert is_integer(stop.duration)
-
-    assert stop_metadata == %{
-             method: :get,
-             resource: "actor-tasks",
-             outcome: :success,
-             status_code: 200,
-             telemetry_ref: telemetry_ref
-           }
+    assert Enum.join(stream) == "streamed log"
   end
 
-  test "closes a partially consumed stream as a bounded cancellation" do
-    bypass = Bypass.open()
+  test "records raised exceptions and re-raises them" do
+    defmodule RaisingJSON do
+      @moduledoc false
+      def encode_to_iodata!(term), do: JSON.encode_to_iodata!(term)
+      def decode(_binary), do: raise("boom")
+    end
 
-    Bypass.expect(bypass, "GET", "/v2/logs/private-log-id", fn conn ->
-      Plug.Conn.resp(conn, 200, "partial log")
-    end)
+    Req.Test.stub(__MODULE__, &json(&1, 200, %{"data" => %{}}))
 
-    client = client_for(bypass)
-
-    assert {:ok, stream} =
-             HTTPClient.stream(client, "http://localhost:#{bypass.port}/v2/logs/private-log-id")
-
-    assert ["partial log"] = Enum.take(stream, 1)
-
-    assert_receive {:telemetry_event, [:apify_client, :request, :start], _start, start_metadata}
-    assert %{method: :get, resource: "logs", telemetry_ref: telemetry_ref} = start_metadata
-    assert is_reference(telemetry_ref)
+    assert_raise RuntimeError, "boom", fn ->
+      API.Runs.get("private-run-id", opts(json_library: RaisingJSON))
+    end
 
     assert_receive {:telemetry_event, [:apify_client, :request, :exception], _exception,
-                    exception_metadata}
-
-    assert exception_metadata == %{
-             method: :get,
-             resource: "logs",
-             outcome: :cancelled,
-             error_type: :cancelled,
-             telemetry_ref: telemetry_ref
-           }
+                    %{resource: "actor-runs", outcome: :error, error_type: :unexpected}}
   end
 
-  test "classifies throw and exit lifecycle failures without recording reasons and emits one terminal event" do
+  test "classifies throw and exit failures without recording reasons and emits one terminal event" do
     for {kind, error_type} <- [throw: :throw, exit: :exit] do
-      lifecycle = ApifyClient.Telemetry.start(:get, "/v2/actor-tasks/private-task-id")
-      ApifyClient.Telemetry.exception(lifecycle, {kind, "private failure reason"})
+      lifecycle = Telemetry.start(:get, "/v2/actor-tasks/private-task-id")
+      Telemetry.exception(lifecycle, {kind, "private failure reason"})
 
-      assert_receive {:telemetry_event, [:apify_client, :request, :start], _start, start_metadata}
-
-      assert %{method: :get, resource: "actor-tasks", telemetry_ref: telemetry_ref} =
-               start_metadata
-
-      assert is_reference(telemetry_ref)
+      assert_receive {:telemetry_event, [:apify_client, :request, :start], _start,
+                      %{telemetry_ref: ref}}
 
       assert_receive {:telemetry_event, [:apify_client, :request, :exception], _exception,
-                      exception_metadata}
+                      metadata}
 
-      assert exception_metadata == %{
+      assert metadata == %{
                method: :get,
                resource: "actor-tasks",
                outcome: :error,
                error_type: error_type,
-               telemetry_ref: telemetry_ref
+               telemetry_ref: ref
              }
 
-      ApifyClient.Telemetry.stop(lifecycle, 200)
-      ApifyClient.Telemetry.cancel(lifecycle)
+      Telemetry.stop(lifecycle, 200)
+      Telemetry.cancel(lifecycle)
 
       refute_receive {:telemetry_event, [:apify_client, :request, :stop], _, _}
       refute_receive {:telemetry_event, [:apify_client, :request, :exception], _, _}
@@ -210,50 +135,23 @@ defmodule ApifyClient.TelemetryTest do
   end
 
   test "assigns a unique opaque telemetry ref to every lifecycle" do
-    first = ApifyClient.Telemetry.start(:get, "/v2/datasets/first")
-    second = ApifyClient.Telemetry.start(:get, "/v2/datasets/second")
+    first = Telemetry.start(:get, "/v2/datasets/first")
+    second = Telemetry.start(:get, "/v2/datasets/second")
 
     assert is_reference(first.metadata.telemetry_ref)
-    assert is_reference(second.metadata.telemetry_ref)
     refute first.metadata.telemetry_ref == second.metadata.telemetry_ref
 
-    assert_receive {:telemetry_event, [:apify_client, :request, :start], _measurements,
-                    %{telemetry_ref: first_ref}}
-
-    assert_receive {:telemetry_event, [:apify_client, :request, :start], _measurements,
-                    %{telemetry_ref: second_ref}}
-
-    assert first_ref == first.metadata.telemetry_ref
-    assert second_ref == second.metadata.telemetry_ref
-
-    ApifyClient.Telemetry.cancel(first)
-    ApifyClient.Telemetry.cancel(second)
+    Telemetry.cancel(first)
+    Telemetry.cancel(second)
   end
 
   test "groups unrecognised request paths into the other resource" do
-    bypass = Bypass.open()
-
-    Bypass.expect(bypass, "GET", "/v2/private-resource/unique-id", fn conn ->
-      conn
-      |> Plug.Conn.put_resp_content_type("application/json")
-      |> Plug.Conn.resp(200, ~s({"data":{}}))
-    end)
-
-    client = client_for(bypass)
+    Req.Test.stub(__MODULE__, &json(&1, 200, %{}))
 
     assert {:ok, %{}} =
-             HTTPClient.get(
-               client,
-               "http://localhost:#{bypass.port}/v2/private-resource/unique-id"
-             )
+             Client.request(%{method: :get, url: "/v2/private-resource/unique-id", opts: opts()})
 
-    assert_receive {:telemetry_event, [:apify_client, :request, :start], _start, metadata}
-    assert %{method: :get, resource: "other", telemetry_ref: telemetry_ref} = metadata
-    assert is_reference(telemetry_ref)
-  end
-
-  defp client_for(bypass) do
-    Config.new(base_url: "http://localhost:#{bypass.port}")
-    |> HTTPClient.new()
+    assert_receive {:telemetry_event, [:apify_client, :request, :start], _start,
+                    %{resource: "other"}}
   end
 end

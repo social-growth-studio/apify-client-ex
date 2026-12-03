@@ -1,8 +1,8 @@
 # Apify Client for Elixir
 
-An Elixir client library for the [Apify platform](https://apify.com/), ported from the [official JavaScript client](https://github.com/apify/apify-client-js).
+An Elixir client for the [Apify platform](https://apify.com/) and its [API](https://docs.apify.com/api/v2).
 
-[Apify](https://apify.com/) is a web scraping and automation platform that lets you turn websites into APIs. This library provides a convenient way to interact with the [Apify API](https://docs.apify.com/api/v2) from Elixir applications, with support for all major Apify resources including actors, datasets, key-value stores, request queues, and more.
+[Apify](https://apify.com/) is a web scraping and automation platform that lets you turn websites into APIs. This library covers the whole Apify API: Actors, runs, builds, tasks, datasets, key-value stores, request queues, schedules, webhooks, the Store and your account.
 
 ## Notice
 This libary was quickly created with Claude-Code and is not yet stable. All functionality was tested extensively with real api calls and tests. If you want to use this now most things will work, but you should review the code manually and be aware that things can break. Eventually this will be stable.
@@ -19,365 +19,190 @@ def deps do
 end
 ```
 
-## What is Apify?
+## Quick start
 
-Apify is a cloud platform for web scraping and browser automation. It provides:
-
-- **Actors**: Ready-made scrapers and automation tools you can run in the cloud
-- **Datasets**: Structured storage for scraped data
-- **Proxies**: Rotating IP addresses for large-scale scraping
-- **Scheduling**: Automated runs on a schedule
-- **APIs**: RESTful APIs to control everything programmatically
-
-## Quick Start
-
-First, [sign up for a free Apify account](https://console.apify.com/sign-up) and get your API token.
+[Sign up for a free Apify account](https://console.apify.com/sign-up), get your API token from the [Apify Console](https://console.apify.com/settings/integrations) and configure it:
 
 ```elixir
-# Create a client instance with your API token
-client = ApifyClient.new(token: "apify_api_YOUR_TOKEN_HERE")
+# config/runtime.exs
+config :apify_client, token: System.fetch_env!("APIFY_TOKEN")
+```
 
-# Run a web scraper actor
+Run an Actor and read its results:
+
+```elixir
 {:ok, run} =
-  client
-  |> ApifyClient.actor("apify/web-scraper")
-  |> ApifyClient.Resources.Actor.call(%{
-    startUrls: [%{url: "https://example.com"}],
-    maxPagesPerCrawl: 10
+  ApifyClient.Actors.call("apify/web-scraper", %{
+    "startUrls" => [%{"url" => "https://example.com"}],
+    "maxPagesPerCrawl" => 10
   })
 
-# Get the scraped data
-{:ok, items} =
-  client
-  |> ApifyClient.dataset(run["defaultDatasetId"])
-  |> ApifyClient.Resources.Dataset.list_items()
-
-# items now contains the scraped data as a list of maps
-IO.inspect(items)
+if ApifyClient.Runs.succeeded?(run) do
+  {:ok, items} = ApifyClient.Datasets.list_items(run.default_dataset_id)
+end
 ```
+
+`run` is an `%ApifyClient.Schemas.Run{}` struct with snake_case fields (`run.status`, `run.started_at` as a `DateTime`, ...).
+
+## Two layers
+
+**Common tasks** have hand-written modules:
+
+| Module | Functions |
+| --- | --- |
+| `ApifyClient.Actors` | `start/3`, `call/3` (start and wait), `get/2`, `safe_id/1` |
+| `ApifyClient.Runs` | `get/2`, `wait_for_finish/2`, `abort/2`, `finished?/1`, `succeeded?/1` |
+| `ApifyClient.Datasets` | `list_items/2`, `stream_items/2`, `push_items/3` |
+| `ApifyClient.KeyValueStores` | `get_record/3`, `put_record/4`, `delete_record/3`, `record_exists?/3`, `list_keys/2` |
+| `ApifyClient.Logs` | `get/2`, `stream/2` |
+
+**The whole API** is under `ApifyClient.API`, generated from Apify's OpenAPI description. There is one module per resource, and functions are named after the URL path:
+
+| Request | Function |
+| --- | --- |
+| `GET /v2/actor-runs/{runId}` | `ApifyClient.API.Runs.get(run_id, opts)` |
+| `POST /v2/actor-runs/{runId}/abort` | `ApifyClient.API.Runs.abort(run_id, opts)` |
+| `GET /v2/actors/{actorId}/runs` | `ApifyClient.API.Actors.Runs.list(actor_id, opts)` |
+| `POST /v2/actor-tasks/{actorTaskId}/runs` | `ApifyClient.API.Tasks.Runs.create(task_id, input, opts)` |
+| `POST /v2/webhooks` | `ApifyClient.API.Webhooks.create(webhook, opts)` |
+| `GET /v2/store` | `ApifyClient.API.Store.list(opts)` |
+| `GET /v2/users/me` | `ApifyClient.API.Users.Me.get(opts)` |
+
+Query parameters are snake_case options (`max_items: 10` is sent as `maxItems=10`). Responses are decoded into the structs in `ApifyClient.Schemas`.
 
 ## Configuration
 
-You can configure the client with various options:
+Every option falls back to the application environment and then to its default:
 
 ```elixir
-client = ApifyClient.new(
-  token: "YOUR_TOKEN",                    # Your Apify API token
-  base_url: "https://api.apify.com",      # Base URL (default)
-  timeout_ms: 60_000,                     # Request timeout (default: 360_000)
-  max_retries: 5,                         # Max retries (default: 8)
-  min_delay_between_retries_ms: 1000,    # Min delay between retries (default: 500)
-  json_library: ApifyClient.JSON.Native   # JSON adapter (default)
-)
+config :apify_client,
+  token: "apify_api_...",                 # default: the APIFY_TOKEN environment variable
+  base_url: "https://api.apify.com",      # default
+  timeout_ms: 360_000,                    # receive timeout per request (default)
+  max_retries: 8,                         # default
+  min_delay_between_retries_ms: 500,      # default
+  json_library: ApifyClient.JSON.Native   # default
 ```
 
-The API token can also be set via the `APIFY_TOKEN` environment variable. You can find your API token in the [Apify console](https://console.apify.com/account/integrations).
+Any call can override them, for example to use another account:
 
-### JSON library
+```elixir
+ApifyClient.Actors.start("apify/web-scraper", input, token: other_token)
 
-Request bodies and responses are encoded and decoded through the `ApifyClient.JSON`
-behaviour. The default adapter, `ApifyClient.JSON.Native`, uses Elixir's built-in
-`JSON` module, so no JSON dependency is required. To use [Jason](https://hex.pm/packages/jason)
-(for example because your input structs derive `Jason.Encoder`), add it to your
-dependencies and configure:
+config = ApifyClient.Config.new(token: other_token, max_retries: 2)
+ApifyClient.API.Datasets.list(config: config)
+```
+
+Rate limits (429), server errors (5xx) and network errors are retried with randomized exponential backoff, as the Apify API documentation recommends.
+
+## Responses and errors
+
+- The API's `{"data": ...}` envelope is removed, and JSON is decoded into `ApifyClient.Schemas` structs.
+- Untyped JSON (Actor input and output, key-value records, dataset items) comes back as decoded maps with string keys.
+- Non-JSON responses (logs, CSV/XLSX dataset items, files in key-value stores) come back as binaries.
+- Calls without a response body (deletes, `HEAD`) return `:ok`.
+- Failures are `{:error, %ApifyClient.Error{}}`:
+
+```elixir
+case ApifyClient.Actors.get("apify/web-scraper") do
+  {:ok, actor} ->
+    actor.name
+
+  {:error, %ApifyClient.Error{type: :not_found_error}} ->
+    nil
+
+  {:error, %ApifyClient.Error{type: :authentication_error}} ->
+    raise "check your API token"
+
+  {:error, %ApifyClient.Error{} = error} ->
+    # error.details has :status_code, :error_type (e.g. "record-not-found") and :body
+    raise error
+end
+```
+
+## Request bodies
+
+Pass schema structs (snake_case fields) or plain maps. Plain maps are sent unchanged, so they use the API's own camelCase names; this is also how Actor input is passed:
+
+```elixir
+ApifyClient.API.Datasets.update(dataset_id, %ApifyClient.Schemas.UpdateDatasetRequest{name: "results"})
+ApifyClient.API.Datasets.update(dataset_id, %{"name" => "results"})
+```
+
+Key-value records and Actor input also accept binaries; set `:content_type` for them:
+
+```elixir
+:ok = ApifyClient.KeyValueStores.put_record(store_id, "screenshot.png", png, content_type: "image/png")
+```
+
+## Streaming
+
+Dataset items are fetched page by page as the stream is consumed:
+
+```elixir
+ApifyClient.Datasets.stream_items(dataset_id, clean: true)
+|> Stream.filter(& &1["price"])
+|> Stream.chunk_every(500)
+|> Enum.each(&MyApp.Products.insert_batch/1)
+```
+
+Logs of running Actors can be followed:
+
+```elixir
+{:ok, stream} = ApifyClient.Logs.stream(run.id)
+Enum.each(stream, &IO.write/1)
+```
+
+## Testing your application
+
+Route the client to a [`Req.Test`](https://hexdocs.pm/req/Req.Test.html) stub:
+
+```elixir
+# config/test.exs
+config :apify_client, req_options: [plug: {Req.Test, MyApp.Apify}]
+
+# in a test
+Req.Test.stub(MyApp.Apify, fn conn ->
+  Req.Test.json(conn, %{"data" => %{"id" => "run-1", "status" => "SUCCEEDED"}})
+end)
+```
+
+Individual calls also take `req_options:`.
+
+## JSON library
+
+JSON goes through the `ApifyClient.JSON` behaviour. The default adapter, `ApifyClient.JSON.Native`, uses Elixir's built-in `JSON` module. To use [Jason](https://hex.pm/packages/jason), add it to your dependencies and configure:
 
 ```elixir
 config :apify_client, :json_library, ApifyClient.JSON.Jason
 ```
 
-Any module implementing the `ApifyClient.JSON` behaviour (`encode_to_iodata!/1` and
-`decode/1`) can be used, globally or per client via the `:json_library` option.
+## Telemetry
 
-## Key Features
-
-This library provides complete coverage of the Apify API with Elixir-specific enhancements:
-
-### Actors (Web Scrapers & Automation Tools)
-- Run any actor from the [Apify Store](https://apify.com/store)
-- Pass input data and configuration options
-- Monitor run status and wait for completion
-- Access run logs and statistics
-
-### Datasets (Scraped Data Storage)
-- Retrieve scraped data efficiently
-- Stream large datasets without memory issues
-- Download data in various formats (JSON, CSV, etc.)
-- Push new items to datasets
-
-### Key-Value Stores (Simple Storage)
-- Store configuration, state, or any data
-- Get, set, and delete records by key
-- Perfect for storing screenshots, PDFs, or JSON
-
-### Request Queues (URL Management)
-- Manage lists of URLs to scrape
-- Add, get, update, and delete requests
-- Track processing status
-
-### Schedules & Webhooks (Automation)
-- Schedule actors to run automatically
-- Set up webhooks for real-time notifications
-- Monitor and manage automated workflows
-
-## Why Use This Library?
-
-### Idiomatic Elixir Design
-- **Pattern matching**: All functions return `{:ok, result}` or `{:error, error}` tuples
-- **Streaming**: Process large datasets efficiently with Elixir's `Stream` module
-- **Supervision**: Designed to work well in OTP applications
-- **Concurrency**: Built for Elixir's actor model and concurrent processing
-
-### Developer Experience
-- **Complete documentation**: Full ExDoc documentation with examples
-- **Type safety**: Comprehensive typespecs for better tooling and IDE support
-- **Error handling**: Structured error types with detailed information
-- **Testing**: Comprehensive test suite and examples
+Every request emits `[:apify_client, :request, :start | :stop | :exception]` events with bounded metadata (method, top-level resource, status, error type). See `ApifyClient.Telemetry`.
 
 ## Requirements
 
 - Elixir 1.18+ (for the built-in `JSON` module)
-- Apify account and API token ([sign up free](https://console.apify.com/sign-up))
+- An Apify account and API token ([sign up free](https://console.apify.com/sign-up))
 
-## Real-World Examples
+## Development
 
-### Scraping E-commerce Product Data
+The modules in `lib/apify_client/api/` and `lib/apify_client/schemas/` are generated; don't edit them by hand.
 
-```elixir
-alias ApifyClient.Resources.{Actor, Dataset}
-
-# Run Amazon product scraper
-{:ok, run} =
-  client
-  |> ApifyClient.actor("apify/amazon-product-scraper")
-  |> Actor.call(%{
-    startUrls: ["https://www.amazon.com/s?k=laptops"],
-    maxPagesPerCrawl: 5,
-    proxy: %{useApifyProxy: true}
-  })
-
-# Wait for scraping to complete
-{:ok, finished_run} =
-  client
-  |> ApifyClient.run(run["id"])
-  |> ApifyClient.Resources.Run.wait_for_finish()
-
-# Stream and process products efficiently
-{:ok, stream} =
-  client
-  |> ApifyClient.dataset(run["defaultDatasetId"])
-  |> Dataset.stream_items()
-
-# Process each product as it's streamed
-products =
-  stream
-  |> Stream.filter(fn item -> item["price"] end)
-  |> Stream.map(fn item ->
-    %{
-      title: item["title"],
-      price: item["price"],
-      rating: item["rating"],
-      url: item["url"]
-    }
-  end)
-  |> Enum.take(100)
-
-IO.puts("Found #{length(products)} products")
+```sh
+mix apify.spec.update   # download the latest OpenAPI description to openapi/apify.json
+mix apify.gen           # regenerate lib/apify_client/{api,schemas}
 ```
 
-### Using Key-Value Stores for Configuration
-
-```elixir
-alias ApifyClient.Resources.KeyValueStore
-
-# Get or create a store for your app configuration
-store = ApifyClient.key_value_store(client, "my-app-config")
-
-# Store application settings
-{:ok, _} = KeyValueStore.set_record(store, "settings", %{
-  notification_email: "admin@example.com",
-  max_concurrent_scrapes: 5,
-  retry_failed_requests: true
-})
-
-# Store a list of target URLs
-{:ok, _} = KeyValueStore.set_record(store, "target-urls", [
-  "https://example.com/products",
-  "https://another-site.com/data"
-])
-
-# Retrieve configuration in your scraper
-{:ok, settings} = KeyValueStore.get_record(store, "settings")
-{:ok, urls} = KeyValueStore.get_record(store, "target-urls")
-
-IO.puts("Will scrape #{length(urls)} URLs with max #{settings["max_concurrent_scrapes"]} concurrent requests")
-```
-
-## Advanced Features
-
-### Processing Large Datasets Efficiently
-
-```elixir
-# Stream through millions of records without memory issues
-{:ok, huge_dataset} =
-  client
-  |> ApifyClient.dataset("my-huge-dataset")
-  |> Dataset.stream_items(limit: 1000)  # Fetch 1000 at a time
-
-# Process and transform data efficiently
-processed_count =
-  huge_dataset
-  |> Stream.filter(fn item -> item["price"] && item["price"] > 0 end)
-  |> Stream.map(fn item ->
-    # Transform and validate each item
-    %{
-      id: item["id"],
-      name: String.trim(item["name"]),
-      price: parse_price(item["price"]),
-      category: normalize_category(item["category"])
-    }
-  end)
-  |> Stream.chunk_every(500)  # Process in batches
-  |> Stream.each(fn batch ->
-    # Save batch to your database
-    MyApp.Products.insert_batch(batch)
-    IO.puts("Processed batch of #{length(batch)} items")
-  end)
-  |> Enum.count()
-
-IO.puts("Processed #{processed_count} total items")
-```
-
-### Setting Up Automation
-
-```elixir
-# Schedule a scraper to run daily at 9 AM
-{:ok, schedule} =
-  client
-  |> ApifyClient.schedules()
-  |> ScheduleCollection.create(%{
-    name: "daily-product-scraper",
-    cronExpression: "0 9 * * *",  # 9 AM every day
-    timezone: "UTC",
-    actions: [%{
-      type: "RUN_ACTOR",
-      actorId: "apify/amazon-product-scraper",
-      input: %{
-        startUrls: ["https://www.amazon.com/s?k=electronics"],
-        maxPagesPerCrawl: 10
-      }
-    }]
-  })
-
-# Set up a webhook to notify your app when scraping completes
-{:ok, webhook} =
-  client
-  |> ApifyClient.webhooks()
-  |> WebhookCollection.create(%{
-    requestUrl: "https://my-app.com/api/scrape-completed",
-    eventTypes: ["ACTOR.RUN.SUCCEEDED", "ACTOR.RUN.FAILED"],
-    description: "Notify when daily scraping finishes"
-  })
-
-IO.puts("Automation set up! Scraper will run daily and notify your app.")
-```
-
-## Error Handling
-
-The library provides comprehensive error handling with specific error types:
-
-```elixir
-case ApifyClient.actor(client, "my-actor") |> Actor.get() do
-  {:ok, actor} ->
-    IO.puts("Actor found: #{actor["name"]}")
-
-  {:error, %ApifyClient.Error{type: :not_found_error}} ->
-    IO.puts("Actor not found - check the actor ID")
-
-  {:error, %ApifyClient.Error{type: :authentication_error}} ->
-    IO.puts("Invalid API token - check your credentials")
-
-  {:error, %ApifyClient.Error{type: :rate_limit_error}} ->
-    IO.puts("Rate limit exceeded - try again later")
-
-  {:error, %ApifyClient.Error{type: :validation_error, details: details}} ->
-    IO.puts("Validation failed: #{inspect(details)}")
-
-  {:error, error} ->
-    IO.puts("Unexpected error: #{error}")
-end
-```
-
-## Finding Actors in the Apify Store
-
-```elixir
-# Browse the Apify Store to find scrapers
-{:ok, scrapers} =
-  client
-  |> ApifyClient.store()
-  |> StoreCollection.list(
-    search: "instagram",
-    category: "SOCIAL_MEDIA",
-    pricing: "FREE",
-    limit: 20
-  )
-
-# Display available scrapers
-scrapers["data"]["items"]
-|> Enum.each(fn actor ->
-  IO.puts("#{actor["name"]} by #{actor["username"]}")
-  IO.puts("   #{actor["description"]}")
-  IO.puts("   Pricing: #{actor["pricing"]}")
-  IO.puts("")
-end)
-```
-
-## Account Management
-
-```elixir
-# Check your account info and usage
-{:ok, user} =
-  client
-  |> ApifyClient.user("me")
-  |> User.get()
-
-{:ok, usage} =
-  client
-  |> ApifyClient.user("me")
-  |> User.monthly_usage()
-
-IO.puts("Account: #{user["username"]}")
-IO.puts("Plan: #{user["plan"]}")
-IO.puts("Compute units used this month: #{usage["computeUnits"]}")
-```
-
-## Library Status
-
-**Production Ready** with complete feature coverage:
-
-### Core Features
-- **Actors**: Run and manage any scraper from the Apify Store
-- **Datasets**: Efficient data retrieval with streaming support
-- **Key-Value Stores**: Simple storage for configuration and state
-- **Request Queues**: URL queue management for large-scale scraping
-- **Schedules**: Automated runs with cron expressions
-- **Webhooks**: Real-time notifications and event handling
-- **User Management**: Account info and usage monitoring
-
-### Elixir-Specific Enhancements
-- **Memory Efficient**: Stream processing for large datasets
-- **Type Safe**: Comprehensive typespecs and dialyzer support
-- **Fault Tolerant**: Structured error handling with specific error types
-- **Concurrent**: Built for Elixir's actor model and OTP supervision
-- **Idiomatic**: Uses `{:ok, result} | {:error, error}` patterns throughout
-
-This library is **ported from and compatible with** the [official JavaScript client](https://github.com/apify/apify-client-js), ensuring consistency across different programming languages.
+The generator plugins live in `dev/apify_client/generator/`. CI checks that the generated code matches the committed description.
 
 ## Contributing
 
 1. Fork the repository
 2. Create your feature branch
 3. Add tests for new functionality
-4. Run `mix test`, `mix credo`, and `mix dialyzer`
+4. Run `mix test`, `mix credo --strict` and `mix dialyzer`
 5. Submit a pull request
 
 ## License

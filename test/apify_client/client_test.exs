@@ -14,6 +14,7 @@ defmodule ApifyClient.ClientTest do
   alias ApifyClient.Config
   alias ApifyClient.Error
   alias ApifyClient.Schemas
+  alias ApifyClient.Test.Stub
 
   @run %{
     "id" => "run-1",
@@ -26,32 +27,11 @@ defmodule ApifyClient.ClientTest do
     "notInTheSpec" => true
   }
 
-  # Every request goes to the stub in this test's process, without retry delays.
-  defp opts(extra \\ []) do
-    Keyword.merge(
-      [
-        token: "test-token",
-        min_delay_between_retries_ms: 0,
-        req_options: [plug: {Req.Test, __MODULE__}]
-      ],
-      extra
-    )
-  end
+  import ApifyClient.Test.Stub, only: [json: 3, read_body: 1, header: 2]
+
+  defp opts(extra \\ []), do: Stub.opts(__MODULE__, extra)
 
   defp stub(fun), do: Req.Test.stub(__MODULE__, fun)
-
-  defp json(conn, status, body) do
-    conn
-    |> Plug.Conn.put_resp_content_type("application/json")
-    |> Plug.Conn.send_resp(status, JSON.encode!(body))
-  end
-
-  defp read_body(conn) do
-    {:ok, body, _conn} = Plug.Conn.read_body(conn)
-    body
-  end
-
-  defp header(conn, name), do: conn |> Plug.Conn.get_req_header(name) |> List.first()
 
   describe "requests" do
     test "sends the token, user agent, encoded path and wire-named query params" do

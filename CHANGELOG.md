@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Breaking
+
+The client is rebuilt on code generated from Apify's OpenAPI description. The
+old resource API is gone; see the README for the new one.
+
+- Removed `ApifyClient.new`, the `%ApifyClient{}` struct, `ApifyClient.Resources.*`,
+  `ApifyClient.Base.*`, `ApifyClient.HTTPClient` and `ApifyClient.Pagination`.
+  Calls take their settings as options (`token:`, `config: %ApifyClient.Config{}`, ...)
+  with defaults from `config :apify_client, ...` and `APIFY_TOKEN`.
+- Responses are structs from `ApifyClient.Schemas` with snake_case fields
+  (`run.default_dataset_id` instead of `run["defaultDatasetId"]`), timestamps as
+  `DateTime`, and the `{"data": ...}` envelope removed.
+- Query options are snake_case and sent under the API's camelCase names
+  (`max_items: 10` becomes `maxItems=10`; the old client sent them in snake_case).
+- Calls without a response body (deletes, `HEAD`) return `:ok`.
+- `ApifyClient.Error` is now an exception; `details` has `:status_code`,
+  `:error_type` (the API's error type) and `:body`.
+- Telemetry `:resource` for Actor endpoints is `"actors"` (the client now uses
+  `/v2/actors/...` instead of the deprecated `/v2/acts/...`).
 - Require Elixir 1.18+ (CI covers 1.18/OTP 27 through 1.20/OTP 29).
 - Require Req `~> 0.7`.
 - Jason is no longer a direct dependency (Req still pulls it in transitively). JSON goes
@@ -16,18 +34,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Structs that only implement `Jason.Encoder` need `JSON.Encoder`, or set
   `config :apify_client, :json_library, ApifyClient.JSON.Jason`.
 - Actor IDs in `username/actor-name` form are sent as `username~actor-name`, as the
-  API documents; `Actor.safe_id/1` was previously shadowed by the generic
-  URL-encoding clause and never ran.
+  API documents (`ApifyClient.Actors.safe_id/1`).
 
 ### Added
+- `ApifyClient.API.*`: every operation of the Apify API (226), generated from its
+  OpenAPI description, with the schemas as structs in `ApifyClient.Schemas`.
+- `ApifyClient.Actors`, `ApifyClient.Runs`, `ApifyClient.Datasets`,
+  `ApifyClient.KeyValueStores` and `ApifyClient.Logs` for common tasks: start an
+  Actor and wait for it, stream dataset items page by page, read and write
+  records, follow logs.
+- Retries for rate limits, server errors and network errors, with randomized
+  exponential backoff. `max_retries` and `min_delay_between_retries_ms` were
+  accepted before but never used.
+- Config options can be set in the application environment.
 - `ApifyClient.JSON` behaviour with `ApifyClient.JSON.Native` and `ApifyClient.JSON.Jason`
   adapters, configurable globally (`config :apify_client, :json_library, ...`) or per
-  client (`ApifyClient.new(json_library: ...)`).
+  call (`json_library: ...`).
 
 ### Changed
 - The User-Agent reports the actual library version instead of a hardcoded `0.1.0`.
 - Dev shell targets Elixir 1.20 / OTP 29.
 - Removed the unused `mox` test dependency.
+- Removed the unused `nimble_options` dependency and the `bypass` and `reqord` test
+  dependencies.
+
+### Fixed
+- Network errors are returned as `{:error, %ApifyClient.Error{}}` instead of raising.
+- Error responses whose `error` is a plain string no longer crash.
 
 ## [0.2.0] - 2026-07-23
 

@@ -123,7 +123,7 @@ defmodule ApifyClient.Examples.ScrapingOrchestrator do
   alias ApifyClient.Examples.{ActorRunMonitor, ActorRunSupervisor}
 
   defstruct [
-    :client,
+    :token,
     :supervisor,
     jobs: %{},
     results: %{},
@@ -162,14 +162,12 @@ defmodule ApifyClient.Examples.ScrapingOrchestrator do
   @impl true
   def init(opts) do
     token = Keyword.get(opts, :token) || System.get_env("APIFY_TOKEN")
-    client = ApifyClient.new(token: token)
-
     # Start the supervisor for actor monitors
     {:ok, supervisor} = ActorRunSupervisor.start_link(token: token)
 
     {:ok,
      %__MODULE__{
-       client: client,
+       token: token,
        supervisor: supervisor,
        jobs: %{},
        results: %{},
@@ -194,7 +192,7 @@ defmodule ApifyClient.Examples.ScrapingOrchestrator do
           ActorRunSupervisor.start_monitor(state.supervisor,
             actor_id: actor_id,
             input: input,
-            token: state.client.config.token
+            token: state.token
           )
 
         # Subscribe to updates
@@ -342,7 +340,7 @@ defmodule ApifyClient.Examples.ScrapingOrchestrator do
       ActorRunSupervisor.start_monitor(state.supervisor,
         actor_id: actor_id,
         input: input,
-        token: state.client.config.token
+        token: state.token
       )
 
     # Wait for results
@@ -368,7 +366,7 @@ defmodule ApifyClient.Examples.ScrapingOrchestrator do
           startUrls: [%{url: url}],
           maxPagesPerCrawl: 1
         },
-        token: state.client.config.token
+        token: state.token
       )
 
     case ActorRunMonitor.get_results(pid) do

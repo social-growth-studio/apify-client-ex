@@ -1,7 +1,6 @@
 import Config
 
-# Configure Reqord for testing with real API calls recorded as cassettes
-config :apify_client,
-  req_options: [plug: {Req.Test, ApifyClient.ReqStub}],
-  # Fallback token configuration for testing (use env var if available)
-  test_token: System.get_env("APIFY_TOKEN")
+# Route every request to a Req.Test stub, so no test reaches the real API.
+# Tests stub per process with `req_options: [plug: {Req.Test, ...}]` or
+# `Req.Test.stub(ApifyClient.ReqStub, ...)`.
+config :apify_client, req_options: [plug: {Req.Test, ApifyClient.ReqStub}]
