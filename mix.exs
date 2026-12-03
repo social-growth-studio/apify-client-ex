@@ -94,10 +94,13 @@ defmodule ApifyClient.MixProject do
       groups_for_modules: [
         Usage: [
           ApifyClient.Actors,
+          ApifyClient.Tasks,
           ApifyClient.Runs,
+          ApifyClient.Builds,
           ApifyClient.Datasets,
           ApifyClient.KeyValueStores,
-          ApifyClient.Logs
+          ApifyClient.Logs,
+          ApifyClient.Pagination
         ],
         Configuration: [
           ApifyClient.Client,

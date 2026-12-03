@@ -18,9 +18,7 @@ defmodule ApifyClient.Datasets do
 
   alias ApifyClient.API.Datasets.Items
   alias ApifyClient.Error
-
-  # The API's maximum page size.
-  @default_page_size 1000
+  alias ApifyClient.Pagination
 
   @doc """
   Gets one page of items.
@@ -57,38 +55,7 @@ defmodule ApifyClient.Datasets do
   """
   @spec stream_items(String.t(), keyword) :: Enumerable.t()
   def stream_items(dataset_id, opts \\ []) do
-    {offset, opts} = Keyword.pop(opts, :offset, 0)
-    {limit, opts} = Keyword.pop(opts, :limit)
-    {page_size, opts} = Keyword.pop(opts, :page_size, @default_page_size)
-
-    unless is_integer(page_size) and page_size > 0 do
-      raise ArgumentError, ":page_size must be a positive integer, got: #{inspect(page_size)}"
-    end
-
-    unless is_nil(limit) or (is_integer(limit) and limit >= 0) do
-      raise ArgumentError, ":limit must be a non-negative integer, got: #{inspect(limit)}"
-    end
-
-    opts = Keyword.delete(opts, :format)
-
-    Stream.resource(
-      fn -> {offset, limit} end,
-      fn
-        :done ->
-          {:halt, :done}
-
-        {_offset, 0} ->
-          {:halt, :done}
-
-        {offset, remaining} ->
-          size = if remaining, do: min(page_size, remaining), else: page_size
-          items = fetch_page!(dataset_id, offset, size, opts)
-          remaining = if remaining, do: remaining - length(items)
-          next = if length(items) < size, do: :done, else: {offset + length(items), remaining}
-          {items, next}
-      end,
-      fn _state -> :ok end
-    )
+    Pagination.stream(&Items.list(dataset_id, &1), Keyword.delete(opts, :format))
   end
 
   @doc """
@@ -99,18 +66,5 @@ defmodule ApifyClient.Datasets do
   @spec push_items(String.t(), map | [map], keyword) :: :ok | {:error, Error.t()}
   def push_items(dataset_id, items, opts \\ []) do
     with {:ok, _body} <- Items.create(dataset_id, items, opts), do: :ok
-  end
-
-  defp fetch_page!(dataset_id, offset, limit, opts) do
-    case Items.list(dataset_id, Keyword.merge(opts, offset: offset, limit: limit)) do
-      {:ok, items} when is_list(items) ->
-        items
-
-      {:ok, other} ->
-        raise Error.new(:unknown_error, "Expected a list of items, got: #{inspect(other)}")
-
-      {:error, error} ->
-        raise error
-    end
   end
 end

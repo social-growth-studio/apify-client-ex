@@ -40,10 +40,13 @@ old resource API is gone; see the README for the new one.
 ### Added
 - `ApifyClient.API.*`: every operation of the Apify API (226), generated from its
   OpenAPI description, with the schemas as structs in `ApifyClient.Schemas`.
-- `ApifyClient.Actors`, `ApifyClient.Runs`, `ApifyClient.Datasets`,
-  `ApifyClient.KeyValueStores` and `ApifyClient.Logs` for common tasks: start an
-  Actor and wait for it, stream dataset items page by page, read and write
-  records, follow logs.
+- `ApifyClient.Actors`, `ApifyClient.Tasks`, `ApifyClient.Runs`,
+  `ApifyClient.Builds`, `ApifyClient.Datasets`, `ApifyClient.KeyValueStores` and
+  `ApifyClient.Logs` for common tasks: start an Actor or task and wait for it,
+  build an Actor and wait for the build, stream dataset items and store keys
+  page by page, read and write records, follow logs.
+- `ApifyClient.Pagination.stream/2` streams every item of any paginated list
+  endpoint.
 - Retries for rate limits, server errors and network errors, with randomized
   exponential backoff. `max_retries` and `min_delay_between_retries_ms` were
   accepted before but never used.

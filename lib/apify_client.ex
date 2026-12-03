@@ -26,11 +26,14 @@ defmodule ApifyClient do
 
   The modules directly under `ApifyClient` cover the common tasks:
 
-    * `ApifyClient.Actors` - start Actors, optionally waiting for the run
+    * `ApifyClient.Actors` - start Actors, optionally waiting for the run; build them
+    * `ApifyClient.Tasks` - start saved Actor tasks, optionally waiting for the run
     * `ApifyClient.Runs` - get, wait for and abort runs
+    * `ApifyClient.Builds` - get, wait for and abort builds
     * `ApifyClient.Datasets` - list, stream and push dataset items
-    * `ApifyClient.KeyValueStores` - get, set and delete records
+    * `ApifyClient.KeyValueStores` - get, set, delete and stream records and keys
     * `ApifyClient.Logs` - get and stream run and build logs
+    * `ApifyClient.Pagination` - stream every item of any paginated list endpoint
 
   ```elixir
   {:ok, run} =

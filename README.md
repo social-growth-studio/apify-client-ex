@@ -48,11 +48,14 @@ Without `config:` (or `token:`), the token is read from the `APIFY_TOKEN` enviro
 
 | Module | Functions |
 | --- | --- |
-| `ApifyClient.Actors` | `start/3`, `call/3` (start and wait), `get/2`, `safe_id/1` |
+| `ApifyClient.Actors` | `start/3`, `call/3` (start and wait), `build/3`, `get/2`, `safe_id/1` |
+| `ApifyClient.Tasks` | `start/3`, `call/3` (start and wait), `get/2`, `safe_id/1` |
 | `ApifyClient.Runs` | `get/2`, `wait_for_finish/2`, `abort/2`, `finished?/1`, `succeeded?/1` |
+| `ApifyClient.Builds` | `get/2`, `wait_for_finish/2`, `abort/2`, `finished?/1`, `succeeded?/1` |
 | `ApifyClient.Datasets` | `list_items/2`, `stream_items/2`, `push_items/3` |
-| `ApifyClient.KeyValueStores` | `get_record/3`, `put_record/4`, `delete_record/3`, `record_exists?/3`, `list_keys/2` |
+| `ApifyClient.KeyValueStores` | `get_record/3`, `put_record/4`, `delete_record/3`, `record_exists?/3`, `list_keys/2`, `stream_keys/2` |
 | `ApifyClient.Logs` | `get/2`, `stream/2` |
+| `ApifyClient.Pagination` | `stream/2`: every item of any paginated list endpoint |
 
 **The whole API** is under `ApifyClient.API`, generated from Apify's OpenAPI description. There is one module per resource, and functions are named after the URL path:
 
@@ -152,6 +155,14 @@ ApifyClient.Datasets.stream_items(dataset_id, clean: true)
 |> Stream.filter(& &1["price"])
 |> Stream.chunk_every(500)
 |> Enum.each(&MyApp.Products.insert_batch/1)
+```
+
+Any paginated list endpoint can be streamed the same way:
+
+```elixir
+ApifyClient.Pagination.stream(&ApifyClient.API.Actors.Runs.list("apify~web-scraper", &1), desc: true)
+|> Stream.filter(&(&1.status == "FAILED"))
+|> Enum.take(10)
 ```
 
 Logs of running Actors can be followed:

@@ -18,12 +18,7 @@ defmodule ApifyClient.Runs do
   alias ApifyClient.Client
   alias ApifyClient.Error
   alias ApifyClient.Schemas.Run
-
-  @terminal_statuses ~w(SUCCEEDED FAILED ABORTED TIMED-OUT)
-
-  # The API waits at most this long per request (`waitForFinish`).
-  @max_server_wait_secs 60
-  @min_poll_interval_ms 1000
+  alias ApifyClient.Waiting
 
   @doc """
   Gets a run.
@@ -52,14 +47,8 @@ defmodule ApifyClient.Runs do
   """
   @spec wait_for_finish(String.t(), keyword) :: {:ok, Run.t()} | {:error, Error.t()}
   def wait_for_finish(run_id, opts \\ []) do
-    deadline =
-      case Keyword.get(opts, :wait_secs) do
-        nil -> :infinity
-        secs -> System.monotonic_time(:millisecond) + secs * 1000
-      end
-
-    interval = Keyword.get(opts, :poll_interval_ms, @min_poll_interval_ms)
-    wait(run_id, deadline, interval, Client.connection_opts(opts))
+    connection_opts = Client.connection_opts(opts)
+    Waiting.wait(&API.Runs.get(run_id, [wait_for_finish: &1] ++ connection_opts), opts)
   end
 
   @doc """
@@ -75,36 +64,9 @@ defmodule ApifyClient.Runs do
 
   @doc "Whether the run has reached a terminal status."
   @spec finished?(Run.t()) :: boolean
-  def finished?(%Run{status: status}), do: status in @terminal_statuses
+  def finished?(%Run{status: status}), do: Waiting.terminal?(status)
 
   @doc "Whether the run finished successfully."
   @spec succeeded?(Run.t()) :: boolean
   def succeeded?(%Run{status: status}), do: status == "SUCCEEDED"
-
-  defp wait(run_id, deadline, interval, opts) do
-    started = System.monotonic_time(:millisecond)
-    wait_secs = server_wait_secs(deadline)
-
-    with {:ok, run} <- API.Runs.get(run_id, Keyword.put(opts, :wait_for_finish, wait_secs)) do
-      if finished?(run) or server_wait_secs(deadline) == 0 do
-        {:ok, run}
-      else
-        throttle(started, interval)
-        wait(run_id, deadline, interval, opts)
-      end
-    end
-  end
-
-  # The API normally holds the request open; don't spin if it didn't.
-  defp throttle(started, interval) do
-    elapsed = System.monotonic_time(:millisecond) - started
-    if elapsed < interval, do: Process.sleep(interval - elapsed)
-  end
-
-  defp server_wait_secs(:infinity), do: @max_server_wait_secs
-
-  defp server_wait_secs(deadline) do
-    remaining_ms = deadline - System.monotonic_time(:millisecond)
-    remaining_ms |> div(1000) |> max(0) |> min(@max_server_wait_secs)
-  end
 end

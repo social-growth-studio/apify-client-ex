@@ -18,13 +18,13 @@ defmodule ApifyClient.Actors do
   """
 
   alias ApifyClient.API
+  alias ApifyClient.API.Actors.Builds, as: ActorBuilds
   alias ApifyClient.API.Actors.Runs, as: ActorRuns
-  alias ApifyClient.Client
-  alias ApifyClient.Config
   alias ApifyClient.Error
-  alias ApifyClient.JSON
+  alias ApifyClient.RunOptions
   alias ApifyClient.Runs
   alias ApifyClient.Schemas.ActorResource
+  alias ApifyClient.Schemas.Build
   alias ApifyClient.Schemas.Run
 
   @doc """
@@ -50,8 +50,7 @@ defmodule ApifyClient.Actors do
   """
   @spec start(String.t(), term, keyword) :: {:ok, Run.t()} | {:error, Error.t()}
   def start(actor_id, input \\ nil, opts \\ []) do
-    opts = encode_webhooks(opts)
-    ActorRuns.create(safe_id(actor_id), input, opts)
+    ActorRuns.create(safe_id(actor_id), input, RunOptions.encode_webhooks(opts))
   end
 
   @doc """
@@ -68,11 +67,29 @@ defmodule ApifyClient.Actors do
   """
   @spec call(String.t(), term, keyword) :: {:ok, Run.t()} | {:error, Error.t()}
   def call(actor_id, input \\ nil, opts \\ []) do
-    {wait_opts, start_opts} = Keyword.split(opts, [:wait_secs, :poll_interval_ms])
+    {start_opts, wait_opts} = RunOptions.split_call_opts(opts)
 
-    with {:ok, run} <- start(actor_id, input, Keyword.delete(start_opts, :wait_for_finish)) do
-      Runs.wait_for_finish(run.id, Client.connection_opts(opts) ++ wait_opts)
+    with {:ok, run} <- start(actor_id, input, start_opts) do
+      Runs.wait_for_finish(run.id, wait_opts)
     end
+  end
+
+  @doc """
+  Builds a version of an Actor and returns the build without waiting for it to
+  finish; wait with `ApifyClient.Builds.wait_for_finish/2`.
+
+  ## Options
+
+    * `:tag` - tag to give the build when it succeeds (default: the version's
+      build tag, usually `latest`)
+    * `:use_cache` - use cached Docker layers
+    * `:beta_packages` - install beta versions of Apify NPM packages
+    * `:wait_for_finish` - seconds (at most 60) the API waits for the build to
+      finish before responding
+  """
+  @spec build(String.t(), String.t(), keyword) :: {:ok, Build.t()} | {:error, Error.t()}
+  def build(actor_id, version_number, opts \\ []) do
+    ActorBuilds.create(safe_id(actor_id), [version: version_number] ++ opts)
   end
 
   @doc "Gets an Actor."
@@ -87,18 +104,5 @@ defmodule ApifyClient.Actors do
       "apify~web-scraper"
   """
   @spec safe_id(String.t()) :: String.t()
-  def safe_id(actor_id) when is_binary(actor_id), do: String.replace(actor_id, "/", "~")
-
-  # The API takes webhooks as base64-encoded JSON.
-  defp encode_webhooks(opts) do
-    case Keyword.get(opts, :webhooks) do
-      webhooks when is_list(webhooks) ->
-        %Config{json_library: json_library} = Client.config(opts)
-        encoded = json_library |> JSON.encode!(webhooks) |> Base.encode64()
-        Keyword.put(opts, :webhooks, encoded)
-
-      _other ->
-        opts
-    end
-  end
+  def safe_id(actor_id), do: RunOptions.safe_id(actor_id)
 end

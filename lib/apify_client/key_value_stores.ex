@@ -18,6 +18,9 @@ defmodule ApifyClient.KeyValueStores do
   alias ApifyClient.Error
   alias ApifyClient.Schemas.ListOfKeys
 
+  # The API's maximum page size.
+  @default_page_size 1000
+
   @doc """
   Gets a record's value.
 
@@ -75,4 +78,59 @@ defmodule ApifyClient.KeyValueStores do
   """
   @spec list_keys(String.t(), keyword) :: {:ok, ListOfKeys.t()} | {:error, Error.t()}
   def list_keys(store_id, opts \\ []), do: Keys.list(store_id, opts)
+
+  @doc """
+  Streams all keys of a store (`ApifyClient.Schemas.KeyValueStoreKey` structs,
+  with `key` and `size`), fetching them page by page as the stream is consumed.
+
+  Raises `ApifyClient.Error` if a page can't be fetched.
+
+  ## Options
+
+    * `:prefix` - only keys starting with this
+    * `:collection` - only keys in this collection
+    * `:exclusive_start_key` - start after this key
+    * `:limit` - maximum number of keys in the whole stream (default: all)
+    * `:page_size` - keys per request (default and maximum: 1000)
+  """
+  @spec stream_keys(String.t(), keyword) :: Enumerable.t()
+  def stream_keys(store_id, opts \\ []) do
+    {start_key, opts} = Keyword.pop(opts, :exclusive_start_key)
+    {limit, opts} = Keyword.pop(opts, :limit)
+    {page_size, opts} = Keyword.pop(opts, :page_size, @default_page_size)
+
+    unless is_integer(page_size) and page_size > 0 do
+      raise ArgumentError, ":page_size must be a positive integer, got: #{inspect(page_size)}"
+    end
+
+    unless is_nil(limit) or (is_integer(limit) and limit >= 0) do
+      raise ArgumentError, ":limit must be a non-negative integer, got: #{inspect(limit)}"
+    end
+
+    Stream.resource(
+      fn -> {start_key, limit} end,
+      fn
+        :done -> {:halt, :done}
+        {_start_key, 0} -> {:halt, :done}
+        {start_key, remaining} -> next_keys(store_id, opts, start_key, remaining, page_size)
+      end,
+      fn _state -> :ok end
+    )
+  end
+
+  defp next_keys(store_id, opts, start_key, remaining, page_size) do
+    size = if remaining, do: min(page_size, remaining), else: page_size
+    page_opts = Keyword.merge(opts, limit: size, exclusive_start_key: start_key)
+
+    case Keys.list(store_id, page_opts) do
+      {:ok, %ListOfKeys{} = page} ->
+        items = List.wrap(page.items)
+        next = page.next_exclusive_start_key
+        done? = page.is_truncated != true or is_nil(next) or items == []
+        {items, if(done?, do: :done, else: {next, remaining && remaining - length(items)})}
+
+      {:error, error} ->
+        raise error
+    end
+  end
 end
