@@ -62,23 +62,23 @@ defmodule ApifyClient.Pagination do
     )
   end
 
+  # A page shorter than requested is the last one. The pages' `total` isn't
+  # used: some endpoints (the Store) report the page size there instead.
   defp next_page(list, opts, offset, remaining, page_size) do
     size = if remaining, do: min(page_size, remaining), else: page_size
-    {items, total} = fetch_page!(list, Keyword.merge(opts, offset: offset, limit: size))
+    items = fetch_page!(list, Keyword.merge(opts, offset: offset, limit: size))
     count = length(items)
-    next_offset = offset + count
 
-    done? = count < size or (is_integer(total) and next_offset >= total)
-    {items, if(done?, do: :done, else: {next_offset, remaining && remaining - count})}
+    {items, if(count < size, do: :done, else: {offset + count, remaining && remaining - count})}
   end
 
   defp fetch_page!(list, opts) do
     case list.(opts) do
       {:ok, items} when is_list(items) ->
-        {items, nil}
+        items
 
-      {:ok, %{items: items} = page} when is_list(items) ->
-        {items, Map.get(page, :total)}
+      {:ok, %{items: items}} when is_list(items) ->
+        items
 
       {:ok, other} ->
         raise Error.new(:unknown_error, "Expected a page of items, got: #{inspect(other)}")

@@ -25,7 +25,6 @@ Smoke.run(__ENV__.file, "ApifyClient.Pagination", fn config ->
     )
     |> Enum.to_list()
 
-  Smoke.info("total matching: #{one_request.total}")
   Smoke.check(length(streamed) == 12, "streamed 12 Actors in pages of 5")
 
   Smoke.check(

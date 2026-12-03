@@ -54,11 +54,20 @@ defmodule ApifyClient.PaginationTest do
     assert pages() == [{"0", "2"}, {"2", "2"}, {"4", "2"}]
   end
 
-  test "stops at the total without asking for an empty page" do
+  test "stops after a short page, ignoring total (the Store reports the page size there)" do
     stub_runs(4)
 
     assert Pagination.stream(&list_runs/1, opts(page_size: 2)) |> Enum.count() == 4
-    assert pages() == [{"0", "2"}, {"2", "2"}]
+    assert pages() == [{"0", "2"}, {"2", "2"}, {"4", "2"}]
+
+    pages = %{
+      0 => %{items: [1, 2], total: 2},
+      2 => %{items: [3, 4], total: 2},
+      4 => %{items: [5], total: 1}
+    }
+
+    list = fn opts -> {:ok, Map.fetch!(pages, opts[:offset])} end
+    assert Pagination.stream(list, page_size: 2) |> Enum.to_list() == [1, 2, 3, 4, 5]
   end
 
   test "applies :offset and :limit to the whole stream and passes other options on" do
