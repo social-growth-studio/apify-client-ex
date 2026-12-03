@@ -4,8 +4,12 @@ An Elixir client for the [Apify platform](https://apify.com/) and its [API](http
 
 [Apify](https://apify.com/) is a web scraping and automation platform that lets you turn websites into APIs. This library covers the whole Apify API: Actors, runs, builds, tasks, datasets, key-value stores, request queues, schedules, webhooks, the Store and your account.
 
-## Notice
-This libary was quickly created with Claude-Code and is not yet stable. All functionality was tested extensively with real api calls and tests. If you want to use this now most things will work, but you should review the code manually and be aware that things can break. Eventually this will be stable.
+## About this library
+
+- **Generated from the API description.** The `ApifyClient.API` modules are generated from Apify's [OpenAPI description](https://docs.apify.com/api/openapi.json), so they cover every endpoint and are regenerated as the API changes. The modules for common tasks (`ApifyClient.Actors`, `ApifyClient.Runs`, …) are hand-written on top of them.
+- **Tested offline and against the real API.** The test suite runs against stubbed responses; before a release, the scripts in [`examples/smoke/`](https://github.com/social-growth-studio/apify-client-ex/tree/main/examples/smoke) check the client against a real Apify account and clean up after themselves.
+- **Built with AI assistance.** Large parts were written with [Claude Code](https://claude.com/claude-code) and reviewed and tested as described above.
+- **Unofficial.** This is a community library, not maintained by Apify. For the official clients, see the [Apify documentation](https://docs.apify.com/api).
 
 ## Installation
 
@@ -14,7 +18,7 @@ Add `apify_client` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:apify_client, "~> 0.2.0"}
+    {:apify_client, "~> 1.0"}
   ]
 end
 ```

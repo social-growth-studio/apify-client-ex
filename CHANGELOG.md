@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-03
+
 ### Breaking
 
 The client is rebuilt on code generated from Apify's OpenAPI description. The
@@ -123,5 +125,7 @@ old resource API is gone; see the README for the new one.
 - Complete ExDoc documentation
 - Dialyzer type checking support
 
-[Unreleased]: https://github.com/apify/apify-client-elixir/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/Makesesama/reqord/releases/tag/v0.1.0
+[Unreleased]: https://github.com/social-growth-studio/apify-client-ex/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/social-growth-studio/apify-client-ex/compare/v0.2.0...v1.0.0
+[0.2.0]: https://github.com/social-growth-studio/apify-client-ex/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/social-growth-studio/apify-client-ex/releases/tag/v0.1.0
