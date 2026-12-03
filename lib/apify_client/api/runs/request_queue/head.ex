@@ -26,8 +26,7 @@ defmodule ApifyClient.API.Runs.RequestQueue.Head do
 
   """
   @spec get(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RequestQueueHeadResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestQueueHead.t()} | {:error, ApifyClient.Error.t()}
   def get(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -79,8 +78,7 @@ defmodule ApifyClient.API.Runs.RequestQueue.Head do
 
   """
   @spec lock(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.LockedRequestQueueHeadResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.LockedRequestQueueHead.t()} | {:error, ApifyClient.Error.t()}
   def lock(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 

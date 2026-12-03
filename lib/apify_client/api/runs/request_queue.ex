@@ -47,7 +47,7 @@ defmodule ApifyClient.API.Runs.RequestQueue do
 
   """
   @spec get(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RequestQueueResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestQueueResource.t()} | {:error, ApifyClient.Error.t()}
   def get(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -84,7 +84,7 @@ defmodule ApifyClient.API.Runs.RequestQueue do
 
   """
   @spec update(run_id :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RequestQueueResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestQueueResource.t()} | {:error, ApifyClient.Error.t()}
   def update(run_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

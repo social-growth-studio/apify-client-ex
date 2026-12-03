@@ -28,7 +28,7 @@ defmodule ApifyClient.API.Runs.Dataset.Items do
 
   """
   @spec create(run_id :: String.t(), body :: map | [map], opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          {:ok, map | nil} | {:error, ApifyClient.Error.t()}
   def create(run_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

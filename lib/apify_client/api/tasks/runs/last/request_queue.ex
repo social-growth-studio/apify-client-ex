@@ -64,7 +64,7 @@ defmodule ApifyClient.API.Tasks.Runs.Last.RequestQueue do
 
   """
   @spec get(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RequestQueueResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestQueueResource.t()} | {:error, ApifyClient.Error.t()}
   def get(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -112,7 +112,7 @@ defmodule ApifyClient.API.Tasks.Runs.Last.RequestQueue do
 
   """
   @spec update(actor_task_id :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RequestQueueResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestQueueResource.t()} | {:error, ApifyClient.Error.t()}
   def update(actor_task_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

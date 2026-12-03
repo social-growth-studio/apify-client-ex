@@ -11,7 +11,7 @@ defmodule ApifyClient.API.Tasks.Input do
   Returns the input of a given task.
   """
   @spec get(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          {:ok, map | nil} | {:error, ApifyClient.Error.t()}
   def get(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -58,7 +58,7 @@ defmodule ApifyClient.API.Tasks.Input do
 
   """
   @spec update(actor_task_id :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          {:ok, map | nil} | {:error, ApifyClient.Error.t()}
   def update(actor_task_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

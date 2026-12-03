@@ -94,6 +94,7 @@ defmodule ApifyClient.MixProject do
       groups_for_modules: [
         Core: [
           ApifyClient,
+          ApifyClient.Client,
           ApifyClient.Config,
           ApifyClient.HTTPClient
         ],

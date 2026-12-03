@@ -16,8 +16,7 @@ defmodule ApifyClient.API.ActorOauthAccounts do
 
   """
   @spec get(account_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ActorOAuthAccountResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ActorOAuthAccount.t()} | {:error, ApifyClient.Error.t()}
   def get(account_id, opts \\ []) do
     client = opts[:client] || @default_client
 

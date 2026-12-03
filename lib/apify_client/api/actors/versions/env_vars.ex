@@ -34,9 +34,9 @@ defmodule ApifyClient.API.Actors.Versions.EnvVars do
   @spec create(
           actor_id :: String.t(),
           version_number :: String.t(),
-          body :: ApifyClient.Schemas.EnvVarRequest.t(),
+          body :: map | ApifyClient.Schemas.EnvVarRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.EnvVarResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.EnvVar.t()} | {:error, ApifyClient.Error.t()}
   def create(actor_id, version_number, body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -73,7 +73,7 @@ defmodule ApifyClient.API.Actors.Versions.EnvVars do
           version_number :: String.t(),
           env_var_name :: String.t(),
           opts :: keyword
-        ) :: {:ok, map} | {:error, ApifyClient.Error.t()}
+        ) :: :ok | {:error, ApifyClient.Error.t()}
   def delete(actor_id, version_number, env_var_name, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -110,7 +110,7 @@ defmodule ApifyClient.API.Actors.Versions.EnvVars do
           version_number :: String.t(),
           env_var_name :: String.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.EnvVarResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.EnvVar.t()} | {:error, ApifyClient.Error.t()}
   def get(actor_id, version_number, env_var_name, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -141,7 +141,7 @@ defmodule ApifyClient.API.Actors.Versions.EnvVars do
 
   """
   @spec list(actor_id :: String.t(), version_number :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfEnvVarsResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfEnvVars.t()} | {:error, ApifyClient.Error.t()}
   def list(actor_id, version_number, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -193,9 +193,9 @@ defmodule ApifyClient.API.Actors.Versions.EnvVars do
           actor_id :: String.t(),
           version_number :: String.t(),
           env_var_name :: String.t(),
-          body :: ApifyClient.Schemas.EnvVarRequest.t(),
+          body :: map | ApifyClient.Schemas.EnvVarRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.EnvVarResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.EnvVar.t()} | {:error, ApifyClient.Error.t()}
   def update(actor_id, version_number, env_var_name, body, opts \\ []) do
     client = opts[:client] || @default_client
 

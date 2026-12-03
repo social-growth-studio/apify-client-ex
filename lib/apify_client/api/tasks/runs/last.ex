@@ -27,7 +27,7 @@ defmodule ApifyClient.API.Tasks.Runs.Last do
 
   """
   @spec abort(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RunResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def abort(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -97,8 +97,7 @@ defmodule ApifyClient.API.Tasks.Runs.Last do
 
   """
   @spec get(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.API.Tasks.Runs.Last.get_200_json_resp()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def get(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -208,7 +207,7 @@ defmodule ApifyClient.API.Tasks.Runs.Last do
 
   """
   @spec metamorph(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RunResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def metamorph(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -261,7 +260,7 @@ defmodule ApifyClient.API.Tasks.Runs.Last do
 
   """
   @spec reboot(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RunResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def reboot(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client
 

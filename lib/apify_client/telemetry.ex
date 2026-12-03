@@ -29,24 +29,30 @@ defmodule ApifyClient.Telemetry do
   alias ApifyClient.Error
 
   @known_resources MapSet.new(~w(
-    acts
+    actor-builds
+    actor-oauth-accounts
     actor-runs
     actor-tasks
+    actors
+    acts
+    browser-info
     builds
     datasets
+    integrations
     key-value-stores
     logs
     request-queues
     schedules
     store
     tasks
+    tools
     users
     webhook-dispatches
     webhooks
   ))
 
   @type request_metadata :: %{
-          method: :delete | :get | :patch | :post | :put,
+          method: :delete | :get | :head | :patch | :post | :put,
           resource: String.t(),
           telemetry_ref: reference()
         }
@@ -58,7 +64,7 @@ defmodule ApifyClient.Telemetry do
         }
 
   @doc false
-  @spec start(:delete | :get | :patch | :post | :put, String.t()) :: lifecycle()
+  @spec start(:delete | :get | :head | :patch | :post | :put, String.t()) :: lifecycle()
   def start(method, path) do
     metadata = %{method: method, resource: resource(path), telemetry_ref: make_ref()}
 

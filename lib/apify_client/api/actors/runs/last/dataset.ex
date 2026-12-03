@@ -63,7 +63,7 @@ defmodule ApifyClient.API.Actors.Runs.Last.Dataset do
 
   """
   @spec get(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.DatasetResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.DatasetResource.t()} | {:error, ApifyClient.Error.t()}
   def get(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -107,8 +107,7 @@ defmodule ApifyClient.API.Actors.Runs.Last.Dataset do
 
   """
   @spec statistics(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.DatasetStatisticsResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.DatasetStatistics.t()} | {:error, ApifyClient.Error.t()}
   def statistics(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -157,9 +156,9 @@ defmodule ApifyClient.API.Actors.Runs.Last.Dataset do
   """
   @spec update(
           actor_id :: String.t(),
-          body :: ApifyClient.Schemas.UpdateDatasetRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateDatasetRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.DatasetResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.DatasetResource.t()} | {:error, ApifyClient.Error.t()}
   def update(actor_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

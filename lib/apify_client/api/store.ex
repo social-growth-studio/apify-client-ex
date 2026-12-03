@@ -66,8 +66,7 @@ defmodule ApifyClient.API.Store do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfStoreActorsResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfStoreActors.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 

@@ -64,8 +64,8 @@ defmodule ApifyClient.API.Webhooks do
   **Content Types**: `application/json`
 
   """
-  @spec create(body :: ApifyClient.Schemas.CreateWebhookRequest.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.WebhookResponse.t()} | {:error, ApifyClient.Error.t()}
+  @spec create(body :: map | ApifyClient.Schemas.CreateWebhookRequest.t(), opts :: keyword) ::
+          {:ok, ApifyClient.Schemas.WebhookResource.t()} | {:error, ApifyClient.Error.t()}
   def create(body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -96,8 +96,7 @@ defmodule ApifyClient.API.Webhooks do
 
   Deletes a webhook.
   """
-  @spec delete(webhook_id :: String.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+  @spec delete(webhook_id :: String.t(), opts :: keyword) :: :ok | {:error, ApifyClient.Error.t()}
   def delete(webhook_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -125,7 +124,7 @@ defmodule ApifyClient.API.Webhooks do
   Gets webhook object with all details.
   """
   @spec get(webhook_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.WebhookResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.WebhookResource.t()} | {:error, ApifyClient.Error.t()}
   def get(webhook_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -170,7 +169,7 @@ defmodule ApifyClient.API.Webhooks do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfWebhooksResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfWebhooks.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -204,7 +203,7 @@ defmodule ApifyClient.API.Webhooks do
   Tests a webhook. Creates a webhook dispatch with a dummy payload.
   """
   @spec test(webhook_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.WebhookDispatchResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.WebhookDispatch.t()} | {:error, ApifyClient.Error.t()}
   def test webhook_id, opts \\ [] do
     client = opts[:client] || @default_client
 
@@ -251,9 +250,9 @@ defmodule ApifyClient.API.Webhooks do
   """
   @spec update(
           webhook_id :: String.t(),
-          body :: ApifyClient.Schemas.UpdateWebhookRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateWebhookRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.WebhookResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.WebhookResource.t()} | {:error, ApifyClient.Error.t()}
   def update(webhook_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

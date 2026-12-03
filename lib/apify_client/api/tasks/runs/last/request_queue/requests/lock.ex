@@ -91,8 +91,7 @@ defmodule ApifyClient.API.Tasks.Runs.Last.RequestQueue.Requests.Lock do
 
   """
   @spec update(actor_task_id :: String.t(), request_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ProlongRequestLockResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestLockInfo.t()} | {:error, ApifyClient.Error.t()}
   def update(actor_task_id, request_id, opts \\ []) do
     client = opts[:client] || @default_client
 

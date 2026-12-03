@@ -18,7 +18,7 @@ defmodule ApifyClient.API.Builds do
 
   """
   @spec abort(build_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.API.Builds.abort_200_json_resp()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Build.t()} | {:error, ApifyClient.Error.t()}
   def abort(build_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -96,7 +96,7 @@ defmodule ApifyClient.API.Builds do
 
   """
   @spec get(build_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.API.Builds.get_200_json_resp()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Build.t()} | {:error, ApifyClient.Error.t()}
   def get(build_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -151,7 +151,7 @@ defmodule ApifyClient.API.Builds do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfBuildsResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfBuilds.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -245,7 +245,7 @@ defmodule ApifyClient.API.Builds do
 
   """
   @spec openapi_json(build_id :: String.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          {:ok, map | nil} | {:error, ApifyClient.Error.t()}
   def openapi_json(build_id, opts \\ []) do
     client = opts[:client] || @default_client
 

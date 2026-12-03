@@ -22,8 +22,10 @@ defmodule ApifyClient.API.Schedules do
   **Content Types**: `application/json`
 
   """
-  @spec create(body :: ApifyClient.Schemas.CreateOrUpdateScheduleRequest.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ScheduleResponse.t()} | {:error, ApifyClient.Error.t()}
+  @spec create(
+          body :: map | ApifyClient.Schemas.CreateOrUpdateScheduleRequest.t(),
+          opts :: keyword
+        ) :: {:ok, ApifyClient.Schemas.Schedule.t()} | {:error, ApifyClient.Error.t()}
   def create(body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -56,7 +58,7 @@ defmodule ApifyClient.API.Schedules do
   Deletes a schedule.
   """
   @spec delete(schedule_id :: String.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          :ok | {:error, ApifyClient.Error.t()}
   def delete(schedule_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -84,7 +86,7 @@ defmodule ApifyClient.API.Schedules do
   Gets the schedule object with all details.
   """
   @spec get(schedule_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ScheduleResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Schedule.t()} | {:error, ApifyClient.Error.t()}
   def get(schedule_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -116,7 +118,7 @@ defmodule ApifyClient.API.Schedules do
 
   """
   @spec invoke(schedule_id :: String.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          {:ok, map | nil} | {:error, ApifyClient.Error.t()}
   def invoke(schedule_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -161,7 +163,7 @@ defmodule ApifyClient.API.Schedules do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfSchedulesResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfSchedules.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -197,7 +199,7 @@ defmodule ApifyClient.API.Schedules do
 
   """
   @spec log(schedule_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ScheduleLogResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, [ApifyClient.Schemas.ScheduleLogEntry.t()]} | {:error, ApifyClient.Error.t()}
   def log(schedule_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -243,9 +245,9 @@ defmodule ApifyClient.API.Schedules do
   """
   @spec update(
           schedule_id :: String.t(),
-          body :: ApifyClient.Schemas.CreateOrUpdateScheduleRequest.t(),
+          body :: map | ApifyClient.Schemas.CreateOrUpdateScheduleRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.ScheduleResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.Schedule.t()} | {:error, ApifyClient.Error.t()}
   def update(schedule_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

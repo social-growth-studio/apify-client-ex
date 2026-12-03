@@ -22,7 +22,7 @@ defmodule ApifyClient.API.RequestQueues do
 
   """
   @spec create(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RequestQueueResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestQueueResource.t()} | {:error, ApifyClient.Error.t()}
   def create(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -83,7 +83,7 @@ defmodule ApifyClient.API.RequestQueues do
   Returns queue object for given queue ID.
   """
   @spec get(queue_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RequestQueueResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestQueueResource.t()} | {:error, ApifyClient.Error.t()}
   def get(queue_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -139,8 +139,7 @@ defmodule ApifyClient.API.RequestQueues do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfRequestQueuesResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfRequestQueues.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -189,7 +188,7 @@ defmodule ApifyClient.API.RequestQueues do
 
   """
   @spec update(queue_id :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RequestQueueResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestQueueResource.t()} | {:error, ApifyClient.Error.t()}
   def update(queue_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

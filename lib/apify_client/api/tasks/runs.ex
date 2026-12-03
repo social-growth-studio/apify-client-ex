@@ -72,9 +72,8 @@ defmodule ApifyClient.API.Tasks.Runs do
   **Content Types**: `*/*`, `application/json`
 
   """
-  @spec create(actor_task_id :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, ApifyClient.API.Tasks.Runs.create_201_json_resp()}
-          | {:error, ApifyClient.Error.t()}
+  @spec create(actor_task_id :: String.t(), body :: any, opts :: keyword) ::
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def create(actor_task_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -159,7 +158,8 @@ defmodule ApifyClient.API.Tasks.Runs do
 
   """
   @spec list(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.API.Tasks.Runs.list_200_json_resp()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.API.Tasks.Runs.list_200_json_resp_data()}
+          | {:error, ApifyClient.Error.t()}
   def list(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client
 

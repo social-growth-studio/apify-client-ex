@@ -17,9 +17,7 @@ defmodule ApifyClient.API.Users.Me do
 
   """
   @spec get(opts :: keyword) ::
-          {:ok,
-           ApifyClient.Schemas.UserPrivateInfoResponse.t()
-           | ApifyClient.Schemas.UserProxyInfoResponse.t()}
+          {:ok, ApifyClient.Schemas.UserPrivateInfo.t() | ApifyClient.Schemas.UserProxyInfo.t()}
           | {:error, ApifyClient.Error.t()}
   def get(opts \\ []) do
     client = opts[:client] || @default_client

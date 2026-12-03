@@ -20,9 +20,9 @@ defmodule ApifyClient.API.Users do
   """
   @spec get(user_id :: String.t(), opts :: keyword) ::
           {:ok,
-           ApifyClient.Schemas.UserPrivateInfoResponse.t()
-           | ApifyClient.Schemas.UserProxyInfoResponse.t()
-           | ApifyClient.Schemas.UserPublicInfoResponse.t()}
+           ApifyClient.Schemas.UserPrivateInfo.t()
+           | ApifyClient.Schemas.UserProxyInfo.t()
+           | ApifyClient.Schemas.UserPublicInfo.t()}
           | {:error, ApifyClient.Error.t()}
   def get(user_id, opts \\ []) do
     client = opts[:client] || @default_client

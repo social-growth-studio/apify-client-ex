@@ -74,8 +74,8 @@ defmodule ApifyClient.API.Actors.Runs do
   **Content Types**: `*/*`, `application/json`
 
   """
-  @spec create(actor_id :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RunResponse.t()} | {:error, ApifyClient.Error.t()}
+  @spec create(actor_id :: String.t(), body :: any, opts :: keyword) ::
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def create(actor_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -161,7 +161,7 @@ defmodule ApifyClient.API.Actors.Runs do
 
   """
   @spec list(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfRunsResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfRuns.t()} | {:error, ApifyClient.Error.t()}
   def list(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -239,8 +239,7 @@ defmodule ApifyClient.API.Actors.Runs do
 
   """
   @spec resurrect(actor_id :: String.t(), run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.API.Actors.Runs.resurrect_200_json_resp()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def resurrect(actor_id, run_id, opts \\ []) do
     client = opts[:client] || @default_client
 

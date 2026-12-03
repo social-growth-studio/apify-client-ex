@@ -33,7 +33,7 @@ defmodule ApifyClient.API.Actors.Builds do
 
   """
   @spec create(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.BuildResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Build.t()} | {:error, ApifyClient.Error.t()}
   def create(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -91,7 +91,7 @@ defmodule ApifyClient.API.Actors.Builds do
 
   """
   @spec default(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.BuildResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Build.t()} | {:error, ApifyClient.Error.t()}
   def default(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -147,7 +147,7 @@ defmodule ApifyClient.API.Actors.Builds do
 
   """
   @spec list(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfBuildsResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfBuilds.t()} | {:error, ApifyClient.Error.t()}
   def list(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -202,7 +202,7 @@ defmodule ApifyClient.API.Actors.Builds do
 
   """
   @spec openapi_json(actor_id :: String.t(), build_id :: String.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          {:ok, map | nil} | {:error, ApifyClient.Error.t()}
   def openapi_json(actor_id, build_id, opts \\ []) do
     client = opts[:client] || @default_client
 

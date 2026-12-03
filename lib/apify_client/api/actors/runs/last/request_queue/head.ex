@@ -28,8 +28,7 @@ defmodule ApifyClient.API.Actors.Runs.Last.RequestQueue.Head do
 
   """
   @spec get(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RequestQueueHeadResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestQueueHead.t()} | {:error, ApifyClient.Error.t()}
   def get(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -89,8 +88,7 @@ defmodule ApifyClient.API.Actors.Runs.Last.RequestQueue.Head do
 
   """
   @spec lock(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.LockedRequestQueueHeadResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.LockedRequestQueueHead.t()} | {:error, ApifyClient.Error.t()}
   def lock(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 

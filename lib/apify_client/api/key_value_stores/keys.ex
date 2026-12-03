@@ -24,7 +24,7 @@ defmodule ApifyClient.API.KeyValueStores.Keys do
 
   """
   @spec list(store_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfKeysResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfKeys.t()} | {:error, ApifyClient.Error.t()}
   def list(store_id, opts \\ []) do
     client = opts[:client] || @default_client
 

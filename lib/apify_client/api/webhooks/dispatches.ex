@@ -22,8 +22,7 @@ defmodule ApifyClient.API.Webhooks.Dispatches do
 
   """
   @spec list(webhook_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfWebhookDispatchesResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfWebhookDispatches.t()} | {:error, ApifyClient.Error.t()}
   def list(webhook_id, opts \\ []) do
     client = opts[:client] || @default_client
 

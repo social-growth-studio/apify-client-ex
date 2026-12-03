@@ -29,8 +29,7 @@ defmodule ApifyClient.API.Actors.Webhooks do
 
   """
   @spec list(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfWebhookResourcesResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfWebhookResources.t()} | {:error, ApifyClient.Error.t()}
   def list(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 

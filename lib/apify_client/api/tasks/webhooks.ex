@@ -40,7 +40,7 @@ defmodule ApifyClient.API.Tasks.Webhooks do
 
   """
   @spec list(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.API.Tasks.Webhooks.list_200_json_resp()}
+          {:ok, ApifyClient.API.Tasks.Webhooks.list_200_json_resp_data()}
           | {:error, ApifyClient.Error.t()}
   def list(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client

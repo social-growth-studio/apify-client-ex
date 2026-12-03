@@ -64,7 +64,7 @@ defmodule ApifyClient.API.Tasks.Runs.Last.KeyValueStore do
 
   """
   @spec get(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.KeyValueStoreResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.KeyValueStoreResource.t()} | {:error, ApifyClient.Error.t()}
   def get(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -113,10 +113,10 @@ defmodule ApifyClient.API.Tasks.Runs.Last.KeyValueStore do
   """
   @spec update(
           actor_task_id :: String.t(),
-          body :: ApifyClient.Schemas.UpdateKeyValueStoreRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateKeyValueStoreRequest.t(),
           opts :: keyword
         ) ::
-          {:ok, ApifyClient.Schemas.KeyValueStoreResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.KeyValueStoreResource.t()} | {:error, ApifyClient.Error.t()}
   def update(actor_task_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

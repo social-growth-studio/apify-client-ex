@@ -33,9 +33,9 @@ defmodule ApifyClient.API.Runs.RequestQueue.Requests do
   """
   @spec create(
           run_id :: String.t(),
-          body :: ApifyClient.Schemas.RequestWithoutId.t(),
+          body :: map | ApifyClient.Schemas.RequestWithoutId.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.AddRequestResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.RequestRegistration.t()} | {:error, ApifyClient.Error.t()}
   def create(run_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -128,7 +128,7 @@ defmodule ApifyClient.API.Runs.RequestQueue.Requests do
 
   """
   @spec get(run_id :: String.t(), request_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RequestResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.RequestResource.t()} | {:error, ApifyClient.Error.t()}
   def get(run_id, request_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -175,7 +175,7 @@ defmodule ApifyClient.API.Runs.RequestQueue.Requests do
 
   """
   @spec list(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfRequestsResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfRequests.t()} | {:error, ApifyClient.Error.t()}
   def list(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -231,7 +231,7 @@ defmodule ApifyClient.API.Runs.RequestQueue.Requests do
 
   """
   @spec unlock(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.UnlockRequestsResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.UnlockRequestsResult.t()} | {:error, ApifyClient.Error.t()}
   def unlock(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -289,10 +289,9 @@ defmodule ApifyClient.API.Runs.RequestQueue.Requests do
   @spec update(
           run_id :: String.t(),
           request_id :: String.t(),
-          body :: ApifyClient.Schemas.RequestWithoutId.t(),
+          body :: map | ApifyClient.Schemas.RequestWithoutId.t(),
           opts :: keyword
-        ) ::
-          {:ok, ApifyClient.Schemas.UpdateRequestResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.RequestRegistration.t()} | {:error, ApifyClient.Error.t()}
   def update(run_id, request_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

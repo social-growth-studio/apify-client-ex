@@ -25,7 +25,7 @@ defmodule ApifyClient.API.Actors.Versions do
   @spec build_on_push(
           actor_id :: String.t(),
           version_number :: String.t(),
-          body :: ApifyClient.Schemas.UpdateBuildOnPushRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateBuildOnPushRequest.t(),
           opts :: keyword
         ) :: :ok | {:error, ApifyClient.Error.t()}
   def build_on_push(actor_id, version_number, body, opts \\ []) do
@@ -98,9 +98,9 @@ defmodule ApifyClient.API.Actors.Versions do
   """
   @spec create(
           actor_id :: String.t(),
-          body :: ApifyClient.Schemas.CreateVersionRequest.t(),
+          body :: map | ApifyClient.Schemas.CreateVersionRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.VersionResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.Version.t()} | {:error, ApifyClient.Error.t()}
   def create(actor_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -133,7 +133,7 @@ defmodule ApifyClient.API.Actors.Versions do
 
   """
   @spec delete(actor_id :: String.t(), version_number :: String.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          :ok | {:error, ApifyClient.Error.t()}
   def delete(actor_id, version_number, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -163,7 +163,7 @@ defmodule ApifyClient.API.Actors.Versions do
 
   """
   @spec get(actor_id :: String.t(), version_number :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.VersionResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Version.t()} | {:error, ApifyClient.Error.t()}
   def get(actor_id, version_number, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -195,7 +195,7 @@ defmodule ApifyClient.API.Actors.Versions do
 
   """
   @spec list(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfVersionsResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfVersions.t()} | {:error, ApifyClient.Error.t()}
   def list(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -247,9 +247,9 @@ defmodule ApifyClient.API.Actors.Versions do
   @spec update(
           actor_id :: String.t(),
           version_number :: String.t(),
-          body :: ApifyClient.Schemas.UpdateVersionRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateVersionRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.VersionResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.Version.t()} | {:error, ApifyClient.Error.t()}
   def update(actor_id, version_number, body, opts \\ []) do
     client = opts[:client] || @default_client
 

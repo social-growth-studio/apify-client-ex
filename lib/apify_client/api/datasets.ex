@@ -19,7 +19,7 @@ defmodule ApifyClient.API.Datasets do
 
   """
   @spec create(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.DatasetResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.DatasetResource.t()} | {:error, ApifyClient.Error.t()}
   def create(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -92,7 +92,7 @@ defmodule ApifyClient.API.Datasets do
 
   """
   @spec get(dataset_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.DatasetResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.DatasetResource.t()} | {:error, ApifyClient.Error.t()}
   def get(dataset_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -148,7 +148,7 @@ defmodule ApifyClient.API.Datasets do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfDatasetsResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfDatasets.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -191,8 +191,7 @@ defmodule ApifyClient.API.Datasets do
 
   """
   @spec statistics(dataset_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.DatasetStatisticsResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.DatasetStatistics.t()} | {:error, ApifyClient.Error.t()}
   def statistics(dataset_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -228,9 +227,9 @@ defmodule ApifyClient.API.Datasets do
   """
   @spec update(
           dataset_id :: String.t(),
-          body :: ApifyClient.Schemas.UpdateDatasetRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateDatasetRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.DatasetResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.DatasetResource.t()} | {:error, ApifyClient.Error.t()}
   def update(dataset_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

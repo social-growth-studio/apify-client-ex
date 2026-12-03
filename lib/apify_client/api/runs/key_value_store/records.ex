@@ -55,7 +55,7 @@ defmodule ApifyClient.API.Runs.KeyValueStore.Records do
 
   """
   @spec get(run_id :: String.t(), record_key :: String.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          {:ok, any} | {:error, ApifyClient.Error.t()}
   def get(run_id, record_key, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -147,8 +147,8 @@ defmodule ApifyClient.API.Runs.KeyValueStore.Records do
   **Content Types**: `*/*`, `application/json`
 
   """
-  @spec update(run_id :: String.t(), record_key :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+  @spec update(run_id :: String.t(), record_key :: String.t(), body :: any, opts :: keyword) ::
+          {:ok, map | nil} | {:error, ApifyClient.Error.t()}
   def update(run_id, record_key, body, opts \\ []) do
     client = opts[:client] || @default_client
 

@@ -33,7 +33,7 @@ defmodule ApifyClient.API.Tasks.Runs.Last.Dataset.Items do
 
   """
   @spec create(actor_task_id :: String.t(), body :: map | [map], opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          {:ok, map | nil} | {:error, ApifyClient.Error.t()}
   def create(actor_task_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

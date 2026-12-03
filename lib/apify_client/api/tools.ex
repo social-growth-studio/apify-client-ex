@@ -20,8 +20,11 @@ defmodule ApifyClient.API.Tools do
   **Content Types**: `application/json`
 
   """
-  @spec decode_and_verify(body :: ApifyClient.Schemas.DecodeAndVerifyRequest.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.DecodeAndVerifyResponse.t()} | {:error, ApifyClient.Error.t()}
+  @spec decode_and_verify(
+          body :: map | ApifyClient.Schemas.DecodeAndVerifyRequest.t(),
+          opts :: keyword
+        ) ::
+          {:ok, ApifyClient.Schemas.DecodeAndVerifyResult.t()} | {:error, ApifyClient.Error.t()}
   def decode_and_verify(body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -60,7 +63,7 @@ defmodule ApifyClient.API.Tools do
 
   """
   @spec encode_and_sign(body :: map, opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.EncodeAndSignResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.EncodeAndSignResult.t()} | {:error, ApifyClient.Error.t()}
   def encode_and_sign(body, opts \\ []) do
     client = opts[:client] || @default_client
 

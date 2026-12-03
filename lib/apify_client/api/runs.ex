@@ -23,7 +23,7 @@ defmodule ApifyClient.API.Runs do
 
   """
   @spec abort(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RunResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def abort(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -71,7 +71,7 @@ defmodule ApifyClient.API.Runs do
   """
   @spec charge(
           run_id :: String.t(),
-          body :: ApifyClient.Schemas.ChargeRunRequest.t(),
+          body :: map | ApifyClient.Schemas.ChargeRunRequest.t(),
           opts :: keyword
         ) :: {:ok, ApifyClient.API.Runs.charge_201_json_resp()} | {:error, ApifyClient.Error.t()}
   def charge(run_id, body, opts \\ []) do
@@ -165,7 +165,7 @@ defmodule ApifyClient.API.Runs do
 
   """
   @spec get(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.API.Runs.get_200_json_resp()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def get(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -237,7 +237,7 @@ defmodule ApifyClient.API.Runs do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.API.Runs.list_200_json_resp()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfRuns.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -353,7 +353,7 @@ defmodule ApifyClient.API.Runs do
 
   """
   @spec metamorph(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RunResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def metamorph(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -395,7 +395,7 @@ defmodule ApifyClient.API.Runs do
 
   """
   @spec reboot(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RunResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def reboot(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -461,7 +461,7 @@ defmodule ApifyClient.API.Runs do
 
   """
   @spec resurrect(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.API.Runs.resurrect_200_json_resp()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def resurrect(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -532,7 +532,7 @@ defmodule ApifyClient.API.Runs do
 
   """
   @spec update(run_id :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.RunResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Run.t()} | {:error, ApifyClient.Error.t()}
   def update(run_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

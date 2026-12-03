@@ -25,7 +25,7 @@ defmodule ApifyClient.API.Tasks do
 
   """
   @spec create(body :: map, opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.TaskResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Task.t()} | {:error, ApifyClient.Error.t()}
   def create(body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -58,7 +58,7 @@ defmodule ApifyClient.API.Tasks do
   Delete the task specified through the `actorTaskId` parameter.
   """
   @spec delete(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+          :ok | {:error, ApifyClient.Error.t()}
   def delete(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -88,7 +88,7 @@ defmodule ApifyClient.API.Tasks do
   Get an object that contains all the details about a task.
   """
   @spec get(actor_task_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.API.Tasks.get_200_json_resp()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.Task.t()} | {:error, ApifyClient.Error.t()}
   def get(actor_task_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -138,7 +138,7 @@ defmodule ApifyClient.API.Tasks do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfTasksResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfTasks.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -243,8 +243,8 @@ defmodule ApifyClient.API.Tasks do
   **Content Types**: `*/*`, `application/json`
 
   """
-  @spec run_sync(actor_task_id :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+  @spec run_sync(actor_task_id :: String.t(), body :: any, opts :: keyword) ::
+          {:ok, any} | {:error, ApifyClient.Error.t()}
   def run_sync(actor_task_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -433,8 +433,8 @@ defmodule ApifyClient.API.Tasks do
   **Content Types**: `*/*`, `application/json`
 
   """
-  @spec run_sync_get_dataset_items(actor_task_id :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+  @spec run_sync_get_dataset_items(actor_task_id :: String.t(), body :: any, opts :: keyword) ::
+          {:ok, map | nil} | {:error, ApifyClient.Error.t()}
   def run_sync_get_dataset_items(actor_task_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -542,9 +542,9 @@ defmodule ApifyClient.API.Tasks do
   """
   @spec update(
           actor_task_id :: String.t(),
-          body :: ApifyClient.Schemas.UpdateTaskRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateTaskRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.API.Tasks.update_200_json_resp()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.Task.t()} | {:error, ApifyClient.Error.t()}
   def update(actor_task_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

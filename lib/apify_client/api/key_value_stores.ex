@@ -25,7 +25,7 @@ defmodule ApifyClient.API.KeyValueStores do
 
   """
   @spec create(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.KeyValueStoreResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.KeyValueStoreResource.t()} | {:error, ApifyClient.Error.t()}
   def create(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -88,7 +88,7 @@ defmodule ApifyClient.API.KeyValueStores do
 
   """
   @spec get(store_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.KeyValueStoreResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.KeyValueStoreResource.t()} | {:error, ApifyClient.Error.t()}
   def get(store_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -146,8 +146,7 @@ defmodule ApifyClient.API.KeyValueStores do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfKeyValueStoresResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfKeyValueStores.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -196,10 +195,10 @@ defmodule ApifyClient.API.KeyValueStores do
   """
   @spec update(
           store_id :: String.t(),
-          body :: ApifyClient.Schemas.UpdateKeyValueStoreRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateKeyValueStoreRequest.t(),
           opts :: keyword
         ) ::
-          {:ok, ApifyClient.Schemas.KeyValueStoreResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.KeyValueStoreResource.t()} | {:error, ApifyClient.Error.t()}
   def update(store_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

@@ -46,7 +46,7 @@ defmodule ApifyClient.API.Runs.Dataset do
 
   """
   @spec get(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.DatasetResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.DatasetResource.t()} | {:error, ApifyClient.Error.t()}
   def get(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -78,8 +78,7 @@ defmodule ApifyClient.API.Runs.Dataset do
 
   """
   @spec statistics(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.DatasetStatisticsResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.DatasetStatistics.t()} | {:error, ApifyClient.Error.t()}
   def statistics(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -117,9 +116,9 @@ defmodule ApifyClient.API.Runs.Dataset do
   """
   @spec update(
           run_id :: String.t(),
-          body :: ApifyClient.Schemas.UpdateDatasetRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateDatasetRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.DatasetResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.DatasetResource.t()} | {:error, ApifyClient.Error.t()}
   def update(run_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

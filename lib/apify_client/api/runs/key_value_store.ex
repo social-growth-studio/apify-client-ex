@@ -48,7 +48,7 @@ defmodule ApifyClient.API.Runs.KeyValueStore do
 
   """
   @spec get(run_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.KeyValueStoreResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.KeyValueStoreResource.t()} | {:error, ApifyClient.Error.t()}
   def get(run_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -87,10 +87,10 @@ defmodule ApifyClient.API.Runs.KeyValueStore do
   """
   @spec update(
           run_id :: String.t(),
-          body :: ApifyClient.Schemas.UpdateKeyValueStoreRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateKeyValueStoreRequest.t(),
           opts :: keyword
         ) ::
-          {:ok, ApifyClient.Schemas.KeyValueStoreResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.KeyValueStoreResource.t()} | {:error, ApifyClient.Error.t()}
   def update(run_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

@@ -22,7 +22,7 @@ defmodule ApifyClient.API.Users.Me.Usage do
 
   """
   @spec monthly(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.MonthlyUsageResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.MonthlyUsage.t()} | {:error, ApifyClient.Error.t()}
   def monthly(opts \\ []) do
     client = opts[:client] || @default_client
 

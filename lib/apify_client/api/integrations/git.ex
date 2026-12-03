@@ -18,9 +18,9 @@ defmodule ApifyClient.API.Integrations.Git do
   """
   @spec create_repo(
           provider_id :: String.t(),
-          body :: ApifyClient.Schemas.CreateGitRepoRequest.t(),
+          body :: map | ApifyClient.Schemas.CreateGitRepoRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.GitRepoResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.GitRepo.t()} | {:error, ApifyClient.Error.t()}
   def create_repo(provider_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -60,7 +60,7 @@ defmodule ApifyClient.API.Integrations.Git do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfGitProviderIntegrationsResponse.t()}
+          {:ok, [ApifyClient.Schemas.GitProviderIntegration.t()]}
           | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
@@ -99,10 +99,10 @@ defmodule ApifyClient.API.Integrations.Git do
   """
   @spec register_deployment_key(
           provider_id :: String.t(),
-          body :: ApifyClient.Schemas.RegisterDeploymentKeyRequest.t(),
+          body :: map | ApifyClient.Schemas.RegisterDeploymentKeyRequest.t(),
           opts :: keyword
         ) ::
-          {:ok, ApifyClient.Schemas.RegisterDeploymentKeyResponse.t()}
+          {:ok, ApifyClient.Schemas.RegisterDeploymentKeyResponseData.t()}
           | {:error, ApifyClient.Error.t()}
   def register_deployment_key(provider_id, body, opts \\ []) do
     client = opts[:client] || @default_client

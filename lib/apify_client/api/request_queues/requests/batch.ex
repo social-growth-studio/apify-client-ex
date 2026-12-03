@@ -39,9 +39,9 @@ defmodule ApifyClient.API.RequestQueues.Requests.Batch do
   """
   @spec create(
           queue_id :: String.t(),
-          body :: [ApifyClient.Schemas.RequestWithoutId.t()],
+          body :: [map | ApifyClient.Schemas.RequestWithoutId.t()],
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.BatchAddResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.BatchAddResult.t()} | {:error, ApifyClient.Error.t()}
   def create(queue_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -108,11 +108,12 @@ defmodule ApifyClient.API.RequestQueues.Requests.Batch do
   @spec delete(
           queue_id :: String.t(),
           body :: [
-            ApifyClient.Schemas.RequestToDeleteById.t()
+            map
+            | ApifyClient.Schemas.RequestToDeleteById.t()
             | ApifyClient.Schemas.RequestToDeleteByUniqueKey.t()
           ],
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.BatchDeleteResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.BatchDeleteResult.t()} | {:error, ApifyClient.Error.t()}
   def delete(queue_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

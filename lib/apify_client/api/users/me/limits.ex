@@ -14,7 +14,7 @@ defmodule ApifyClient.API.Users.Me.Limits do
 
   """
   @spec get(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.AccountLimitsResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.AccountLimits.t()} | {:error, ApifyClient.Error.t()}
   def get(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -46,8 +46,8 @@ defmodule ApifyClient.API.Users.Me.Limits do
   **Content Types**: `application/json`
 
   """
-  @spec update(body :: ApifyClient.Schemas.UpdateLimitsRequest.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+  @spec update(body :: map | ApifyClient.Schemas.UpdateLimitsRequest.t(), opts :: keyword) ::
+          {:ok, map | nil} | {:error, ApifyClient.Error.t()}
   def update(body, opts \\ []) do
     client = opts[:client] || @default_client
 

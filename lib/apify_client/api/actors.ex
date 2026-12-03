@@ -30,8 +30,8 @@ defmodule ApifyClient.API.Actors do
   **Content Types**: `application/json`
 
   """
-  @spec create(body :: ApifyClient.Schemas.CreateActorRequest.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ActorResponse.t()} | {:error, ApifyClient.Error.t()}
+  @spec create(body :: map | ApifyClient.Schemas.CreateActorRequest.t(), opts :: keyword) ::
+          {:ok, ApifyClient.Schemas.ActorResource.t()} | {:error, ApifyClient.Error.t()}
   def create(body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -62,8 +62,7 @@ defmodule ApifyClient.API.Actors do
 
   Deletes an Actor with the specified ID.
   """
-  @spec delete(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+  @spec delete(actor_id :: String.t(), opts :: keyword) :: :ok | {:error, ApifyClient.Error.t()}
   def delete(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -91,7 +90,7 @@ defmodule ApifyClient.API.Actors do
   Gets an object that contains all the details about the Actor with the specified ID.
   """
   @spec get(actor_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ActorResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ActorResource.t()} | {:error, ApifyClient.Error.t()}
   def get(actor_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -148,7 +147,7 @@ defmodule ApifyClient.API.Actors do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfActorsResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfActors.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -254,8 +253,8 @@ defmodule ApifyClient.API.Actors do
   **Content Types**: `*/*`, `application/json`
 
   """
-  @spec run_sync(actor_id :: String.t(), body :: map, opts :: keyword) ::
-          {:ok, map} | {:error, ApifyClient.Error.t()}
+  @spec run_sync(actor_id :: String.t(), body :: any, opts :: keyword) ::
+          {:ok, any} | {:error, ApifyClient.Error.t()}
   def run_sync(actor_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -440,7 +439,7 @@ defmodule ApifyClient.API.Actors do
   **Content Types**: `*/*`, `application/json`
 
   """
-  @spec run_sync_get_dataset_items(actor_id :: String.t(), body :: map, opts :: keyword) ::
+  @spec run_sync_get_dataset_items(actor_id :: String.t(), body :: any, opts :: keyword) ::
           {:ok, [map]} | {:error, ApifyClient.Error.t()}
   def run_sync_get_dataset_items(actor_id, body, opts \\ []) do
     client = opts[:client] || @default_client
@@ -575,9 +574,9 @@ defmodule ApifyClient.API.Actors do
   """
   @spec update(
           actor_id :: String.t(),
-          body :: ApifyClient.Schemas.UpdateActorRequest.t(),
+          body :: map | ApifyClient.Schemas.UpdateActorRequest.t(),
           opts :: keyword
-        ) :: {:ok, ApifyClient.Schemas.ActorResponse.t()} | {:error, ApifyClient.Error.t()}
+        ) :: {:ok, ApifyClient.Schemas.ActorResource.t()} | {:error, ApifyClient.Error.t()}
   def update(actor_id, body, opts \\ []) do
     client = opts[:client] || @default_client
 

@@ -11,7 +11,7 @@ defmodule ApifyClient.API.WebhookDispatches do
   Gets webhook dispatch object with all details.
   """
   @spec get(dispatch_id :: String.t(), opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.WebhookDispatchResponse.t()} | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.WebhookDispatch.t()} | {:error, ApifyClient.Error.t()}
   def get(dispatch_id, opts \\ []) do
     client = opts[:client] || @default_client
 
@@ -57,8 +57,7 @@ defmodule ApifyClient.API.WebhookDispatches do
 
   """
   @spec list(opts :: keyword) ::
-          {:ok, ApifyClient.Schemas.ListOfWebhookDispatchesResponse.t()}
-          | {:error, ApifyClient.Error.t()}
+          {:ok, ApifyClient.Schemas.ListOfWebhookDispatches.t()} | {:error, ApifyClient.Error.t()}
   def list(opts \\ []) do
     client = opts[:client] || @default_client
 
