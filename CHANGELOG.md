@@ -7,7 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-# [0.2.0] - 2026-07-23
+### Breaking
+- Require Elixir 1.18+ (CI covers 1.18/OTP 27 through 1.20/OTP 29).
+- Require Req `~> 0.7`.
+- Jason is no longer a direct dependency (Req still pulls it in transitively). JSON goes
+  through the new `ApifyClient.JSON` behaviour and defaults to Elixir's built-in `JSON`
+  (`ApifyClient.JSON.Native`).
+  Structs that only implement `Jason.Encoder` need `JSON.Encoder`, or set
+  `config :apify_client, :json_library, ApifyClient.JSON.Jason`.
+- Actor IDs in `username/actor-name` form are sent as `username~actor-name`, as the
+  API documents; `Actor.safe_id/1` was previously shadowed by the generic
+  URL-encoding clause and never ran.
+
+### Added
+- `ApifyClient.JSON` behaviour with `ApifyClient.JSON.Native` and `ApifyClient.JSON.Jason`
+  adapters, configurable globally (`config :apify_client, :json_library, ...`) or per
+  client (`ApifyClient.new(json_library: ...)`).
+
+### Changed
+- The User-Agent reports the actual library version instead of a hardcoded `0.1.0`.
+- Dev shell targets Elixir 1.20 / OTP 29.
+- Removed the unused `mox` test dependency.
+
+## [0.2.0] - 2026-07-23
 
 ## Added
 - extended telemetry with spans

@@ -12,7 +12,7 @@ defmodule ApifyClient do
   ```elixir
   def deps do
     [
-      {:apify_client, "~> 0.1.0"}
+      {:apify_client, "~> 0.2.0"}
     ]
   end
   ```

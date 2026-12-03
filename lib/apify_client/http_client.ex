@@ -15,7 +15,7 @@ defmodule ApifyClient.HTTPClient do
   defstruct [:config, :req]
 
   @rate_limit_exceeded_status 429
-  @user_agent "ApifyClient/0.1.0 (Elixir/#{System.version()})"
+  @user_agent "ApifyClient/#{Mix.Project.config()[:version]} (Elixir/#{System.version()})"
 
   @doc """
   Creates a new HTTP client instance.

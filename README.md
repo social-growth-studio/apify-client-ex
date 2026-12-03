@@ -14,7 +14,7 @@ Add `apify_client` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:apify_client, "~> 0.1.0"}
+    {:apify_client, "~> 0.2.0"}
   ]
 end
 ```
@@ -135,7 +135,7 @@ This library provides complete coverage of the Apify API with Elixir-specific en
 
 ## Requirements
 
-- Elixir 1.17+
+- Elixir 1.18+ (for the built-in `JSON` module)
 - Apify account and API token ([sign up free](https://console.apify.com/sign-up))
 
 ## Real-World Examples
