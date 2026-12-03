@@ -10,16 +10,24 @@ defmodule ApifyClient.MixProject do
       version: @version,
       elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
+      elixirc_paths: elixirc_paths(Mix.env()),
       deps: deps(),
       docs: docs(),
       package: package(),
       description: description(),
       dialyzer: [
-        plt_file: {:no_warn, "priv/plts/dialyzer.plt"}
+        plt_file: {:no_warn, "priv/plts/dialyzer.plt"},
+        # The generator plugins and Mix tasks in dev/ (dev env only).
+        plt_add_apps: [:mix, :oapi_generator]
       ],
       test_coverage: [tool: ExCoveralls]
     ]
   end
+
+  # `dev/` holds the code generator plugins and the `apify.*` Mix tasks. They
+  # depend on the dev-only :oapi_generator and are never shipped.
+  defp elixirc_paths(:dev), do: ["lib", "dev"]
+  defp elixirc_paths(_env), do: ["lib"]
 
   def cli do
     [
@@ -47,6 +55,10 @@ defmodule ApifyClient.MixProject do
       {:jason, "~> 1.4", optional: true},
 
       # Dev/test dependencies
+
+      # Generates lib/apify_client/{api,schemas} from openapi/apify.json
+      # (`mix apify.gen`). The output is committed, so nothing needs it at runtime.
+      {:oapi_generator, "~> 0.4.0", only: :dev, runtime: false},
       {:ex_doc, "~> 0.31", only: :dev, runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev], runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
@@ -108,8 +120,11 @@ defmodule ApifyClient.MixProject do
         ],
         Errors: [
           ApifyClient.Error
-        ]
-      ]
+        ],
+        "Generated API": ~r/^ApifyClient\.API\./,
+        "Generated Schemas": ~r/^ApifyClient\.Schemas\./
+      ],
+      nest_modules_by_prefix: [ApifyClient.API, ApifyClient.Schemas]
     ]
   end
 end
