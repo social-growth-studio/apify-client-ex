@@ -12,17 +12,10 @@ alias ApifyClient.Pagination
 
 Smoke.run(__ENV__.file, "ApifyClient.Pagination", fn config ->
   Smoke.step("Apify Store: pages of 5 vs one request for 12")
-
-  one_request =
-    Smoke.ok!(API.Store.list(config: config, search: "scraper", limit: 12), "store list")
+  one_request = Smoke.ok!(API.Store.list(config: config, category: "AI", limit: 12), "store list")
 
   streamed =
-    Pagination.stream(&API.Store.list/1,
-      config: config,
-      search: "scraper",
-      page_size: 5,
-      limit: 12
-    )
+    Pagination.stream(&API.Store.list/1, config: config, category: "AI", page_size: 5, limit: 12)
     |> Enum.to_list()
 
   Smoke.check(length(streamed) == 12, "streamed 12 Actors in pages of 5")
@@ -34,6 +27,20 @@ Smoke.run(__ENV__.file, "ApifyClient.Pagination", fn config ->
 
   Smoke.info("first: #{hd(streamed).username}/#{hd(streamed).name}")
 
+  Smoke.step("An endpoint that ignores offset (the Store with search) raises instead of looping")
+
+  raised =
+    try do
+      Pagination.stream(&API.Store.list/1, config: config, search: "scraper", page_size: 5)
+      |> Enum.take(20)
+
+      nil
+    rescue
+      error in ApifyClient.Error -> error
+    end
+
+  Smoke.check(match?(%ApifyClient.Error{}, raised), "raised: #{raised && raised.message}")
+
   Smoke.step("Laziness: Enum.take/2 only fetches what it needs")
   test_pid = self()
 
@@ -43,7 +50,7 @@ Smoke.run(__ENV__.file, "ApifyClient.Pagination", fn config ->
   end
 
   taken =
-    Pagination.stream(counting_list, config: config, search: "scraper", page_size: 3)
+    Pagination.stream(counting_list, config: config, category: "AI", page_size: 3)
     |> Enum.take(4)
 
   requests =

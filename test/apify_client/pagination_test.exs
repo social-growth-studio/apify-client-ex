@@ -98,6 +98,17 @@ defmodule ApifyClient.PaginationTest do
     assert Pagination.stream(list, page_size: 2) |> Enum.to_list() == [1, 2, 3]
   end
 
+  test "raises when the endpoint ignores the offset" do
+    # Like the Store with `search`: always the first page, reporting offset 0.
+    list = fn opts ->
+      {:ok, %{offset: 0, total: opts[:limit], items: Enum.to_list(1..opts[:limit])}}
+    end
+
+    assert_raise Error, ~r/ignored offset=2/, fn ->
+      Pagination.stream(list, page_size: 2) |> Enum.to_list()
+    end
+  end
+
   test "raises errors" do
     Req.Test.stub(
       __MODULE__,

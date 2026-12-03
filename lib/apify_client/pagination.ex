@@ -17,6 +17,11 @@ defmodule ApifyClient.Pagination do
 
   For dataset items use `ApifyClient.Datasets.stream_items/2`, and for
   key-value store keys, which page by key, `ApifyClient.KeyValueStores.stream_keys/2`.
+
+  Some endpoints ignore `offset` for some options: the Store
+  (`ApifyClient.API.Store.list/1`) does when `search` is given. The stream
+  raises `ApifyClient.Error` when a page comes back from another offset than
+  requested, instead of repeating the first page forever.
   """
 
   alias ApifyClient.Error
@@ -66,16 +71,25 @@ defmodule ApifyClient.Pagination do
   # used: some endpoints (the Store) report the page size there instead.
   defp next_page(list, opts, offset, remaining, page_size) do
     size = if remaining, do: min(page_size, remaining), else: page_size
-    items = fetch_page!(list, Keyword.merge(opts, offset: offset, limit: size))
+    items = fetch_page!(list, Keyword.merge(opts, offset: offset, limit: size), offset)
     count = length(items)
 
     {items, if(count < size, do: :done, else: {offset + count, remaining && remaining - count})}
   end
 
-  defp fetch_page!(list, opts) do
+  defp fetch_page!(list, opts, offset) do
     case list.(opts) do
       {:ok, items} when is_list(items) ->
         items
+
+      # Some endpoints ignore `offset` for some options (the Store with
+      # `search`); paging them would return the first page forever.
+      {:ok, %{offset: returned}} when is_integer(returned) and returned != offset ->
+        raise Error.new(
+                :unknown_error,
+                "The endpoint ignored offset=#{offset} (it returned offset #{returned}), " <>
+                  "so it can't be paginated with these options"
+              )
 
       {:ok, %{items: items}} when is_list(items) ->
         items
